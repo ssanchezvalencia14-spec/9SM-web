@@ -101,7 +101,11 @@
   border: 0; border-radius: var(--radius-capsule);
   background: var(--btn-bg); color: var(--btn-fg);
   font: inherit; font-size: var(--text-body); font-weight: var(--weight-semibold);
-  line-height: 1.2; text-decoration: none; white-space: nowrap;
+  line-height: 1.2; text-decoration: none; text-align: center;
+  /* Nunca más ancho que su contenedor: en un teléfono estrecho el texto
+     largo pasa a dos líneas en vez de salirse de la tarjeta. No encoge
+     en una fila flex: solo parte el texto si no cabe ni solo. */
+  max-width: 100%; flex-shrink: 0;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition: transform var(--dur-instant) var(--ease-standard),
@@ -134,7 +138,7 @@
 }
 .btn--on-media { --btn-bg: #f5f5f7; --btn-fg: #000; }   /* primario sobre el video */
 
-.btn--small { min-height: 34px; padding: 0 var(--space-4); font-size: var(--text-subhead); }
+.btn--small { min-height: 34px; padding: 6px var(--space-4); font-size: var(--text-subhead); }
 /* El botón pequeño conserva un área táctil de 44 con un ::after invisible. */
 .btn--small::after { content: ""; position: absolute; inset: -5px -2px; }
 .btn--large { min-height: var(--target-large); padding: 0 var(--space-6); font-size: var(--text-body); }
@@ -276,10 +280,9 @@
    -------------------------------------------------------------------------- */
 .badge {
   display: inline-flex; align-items: center; gap: 4px;
-  height: 24px; padding: 0 var(--space-2) 0 6px;
+  min-height: 24px; max-width: 100%; flex-shrink: 0; padding: 4px var(--space-2) 4px 6px;
   border-radius: var(--radius-capsule);
-  font-size: var(--text-caption-1); font-weight: var(--weight-semibold); line-height: 1;
-  white-space: nowrap;
+  font-size: var(--text-caption-1); font-weight: var(--weight-semibold); line-height: 1.15;
   background: var(--gray-fill); color: var(--label-secondary);
 }
 .badge .icon { width: 14px; height: 14px; stroke-width: 2.2; }
@@ -289,7 +292,7 @@
 .badge--blocked   { background: var(--gray-fill);   color: var(--label-secondary); }
 .badge--confirmed { background: var(--green-fill);  color: var(--green); }
 .badge--neutral   { background: var(--fill-tertiary); color: var(--label); }
-.badge--plain     { background: transparent; padding: 0; height: auto; color: var(--label-secondary); font-weight: var(--weight-medium); }
+.badge--plain     { background: transparent; padding: 0; min-height: 0; color: var(--label-secondary); font-weight: var(--weight-medium); }
 
 /* --------------------------------------------------------------------------
    Avatar con iniciales o foto
@@ -989,7 +992,12 @@ button.row:active, a.row:active, label.row:active { background: var(--fill-terti
 .summary-bar .icon { color: var(--label-secondary); }
 
 /* Cita en lista (panel) */
-.appt { --row-inset: 100px; align-items: flex-start; }
+/* La fila se parte si hace falta: el texto nunca baja de 200 px y, si las
+   acciones no caben a su lado, pasan a la línea de abajo (pegadas a la
+   derecha). Sin esto, en iPad con barra lateral el nombre se quedaba en
+   0 px y las acciones se le pintaban encima. */
+.appt { --row-inset: 100px; align-items: flex-start; flex-wrap: wrap; }
+.appt > .row__main { flex: 1 1 200px; }
 .appt__time {
   flex: none; width: 76px; padding-top: 1px; white-space: nowrap;
   font-size: var(--text-subhead); font-weight: var(--weight-semibold); font-variant-numeric: tabular-nums;
@@ -998,7 +1006,10 @@ button.row:active, a.row:active, label.row:active { background: var(--fill-terti
 .appt__time small { display: block; font-weight: var(--weight-regular); color: var(--label-secondary); font-size: var(--text-caption-1); }
 .appt__barber { display: inline-flex; align-items: center; gap: 6px; }
 .appt__barber::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--dot, var(--gray)); }
-.appt__side { display: flex; align-items: center; gap: var(--space-3); flex: none; align-self: center; }
+.appt__side {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-3);
+  flex: 0 1 auto; max-width: 100%; margin-left: auto; align-self: center;
+}
 .appt__series { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; font-size: var(--text-caption-1); color: var(--label-secondary); font-weight: var(--weight-medium); }
 .appt__series .icon { width: 13px; height: 13px; }
 .day-group { margin-bottom: var(--space-6); }
@@ -1218,9 +1229,11 @@ button.row:active, a.row:active, label.row:active { background: var(--fill-terti
 .row__link:hover { text-decoration: underline; text-underline-offset: 0.18em; }
 .appt .row__main { display: flex; flex-direction: column; align-items: flex-start; }
 .appt .appt__series { margin: 4px 0 0; }
-@media (max-width: 420px) {
-  .appt { flex-wrap: wrap; }
-  .appt__side { flex-basis: 100%; padding-left: 88px; justify-content: flex-start; flex-wrap: wrap; gap: var(--space-2); }
+/* En teléfono (todo el ancho compact, también los de 430-440 px) las
+   acciones bajan a su propia línea: al lado no caben sin aplastar el
+   nombre y el servicio. */
+@media (max-width: 733px) {
+  .appt__side { flex-basis: 100%; margin-left: 0; padding-left: 88px; justify-content: flex-start; gap: var(--space-2); }
 }
 
 /* Entrar */
