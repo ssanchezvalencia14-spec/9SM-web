@@ -77,14 +77,14 @@ async function yaToca(ahora) {
       if (citas.some(function(b) { return b && b.status !== 'cancelled' && b.status !== 'blocked' && String(b.date || '') > limite; })) continue;
       if (!(await a.existe(uid))) continue;
       const r = await c.db().ref(RUTAS.estado(uid) + '/yaTocaEnviado').transaction(function(v) { return v > ultima ? undefined : hoy; });
-      // La cuenta pudo borrarse justo antes de marcar: no queda nada suelto
-      if (!r.committed || !(await a.sigue(uid))) continue;
+      if (!r.committed) continue;
       const aviso = { tipo: 'yaToca', titulo: 'Ya toca corte', texto: 'Hace más de 3 semanas que no reservas. Aparta tu hora cuando quieras.', url: '/', tag: 'yatoca' };
       let anotado;
-      try { anotado = await a.anotar(uid, aviso); }
-      catch (err) {
-        // No quedó en ninguna parte: se quita la marca y la próxima corrida lo intenta
-        await c.db().ref(RUTAS.estado(uid) + '/yaTocaEnviado').set(e.yaTocaEnviado || null);
+      try {
+        // La cuenta pudo borrarse justo antes de marcar: no queda nada suelto
+        anotado = (await a.sigue(uid)) && (await a.anotar(uid, aviso));
+      } catch (err) {
+        await desmarcar(uid, e.yaTocaEnviado);
         throw err;
       }
       if (!anotado) continue;
@@ -95,4 +95,13 @@ async function yaToca(ahora) {
     }
   }
   return enviados;
+}
+
+/* El aviso no quedó en ninguna parte: se quita la marca y la próxima corrida
+   lo intenta. Un fallo aquí no tapa el error que lo trajo. */
+async function desmarcar(uid, antes) {
+  try {
+    await c.db().ref(RUTAS.estado(uid) + '/yaTocaEnviado').set(antes || null);
+    await a.sigue(uid);
+  } catch (e) { console.error('ya toca corte, marca de ' + uid + ':', e); }
 }

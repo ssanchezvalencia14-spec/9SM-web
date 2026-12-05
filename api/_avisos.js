@@ -31,7 +31,10 @@ async function anotar(uid, aviso) {
     tipo: aviso.tipo, titulo: aviso.titulo, texto: aviso.texto, url: aviso.url || '/', ts: Date.now(), leido: false
   });
   // Ya quedó escrito: si no se puede volver a comprobar, el aviso sale igual
-  try { return await sigue(uid); } catch (e) { console.error('avisos, cuenta ' + uid + ':', e); return true; }
+  try { if (await existe(uid)) return true; }
+  catch (e) { console.error('avisos, cuenta ' + uid + ':', e); return true; }
+  // Se borró mientras se escribía: se limpia y no se manda nada
+  return sigue(uid);
 }
 
 /* Envía una sola vez a cada celular aunque esté suscrito en varias rutas (la
