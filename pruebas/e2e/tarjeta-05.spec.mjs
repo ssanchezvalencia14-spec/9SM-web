@@ -49,10 +49,11 @@ test('tarjeta-05 · el borde gira y el brillo sigue el cursor', async ({ page })
   const antes = await variable(page, '--giro');
   await expect.poll(() => variable(page, '--giro')).not.toBe(antes);
   // El brillo se queda donde está el puntero
-  await tarjeta(page).dispatchEvent('pointermove', await tarjeta(page).evaluate((t) => {
+  // Se mide y se mueve a la vez: la hoja puede estar todavía deslizándose
+  await tarjeta(page).evaluate((t) => {
     const r = t.getBoundingClientRect();
-    return { clientX: r.left + r.width * 0.8, clientY: r.top + r.height * 0.25 };
-  }));
+    t.dispatchEvent(new PointerEvent('pointermove', { clientX: r.left + r.width * 0.8, clientY: r.top + r.height * 0.25 }));
+  });
   await expect.poll(() => variable(page, '--x')).toBe('80.0%');
   expect(await variable(page, '--y')).toBe('25.0%');
   await tarjeta(page).dispatchEvent('pointerleave');
