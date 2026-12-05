@@ -1,3 +1,87 @@
 /* Estilos de js/fidelidad.js. Se cargan con Nexo.cargarCss('css/fidelidad.css') desde ese archivo,
  * no desde index.html, para no frenar la primera carga. Usa los tokens de
- * diseno/tokens.css. */
+ * diseno/tokens.css. Diseño: docs/muestra/mi-cuenta.html. */
+
+/* Tarjeta negra con borde plateado: siempre igual en modo claro y oscuro */
+.fid-tarjeta {
+  --x: 30%; --y: 20%; --rx: 0deg; --ry: 0deg; --giro: 0deg;
+  --plata: linear-gradient(135deg, #f5f6f8 0%, #b4b8c0 22%, #eef0f3 45%, #a9adb4 68%, #e4e7eb 100%);
+  position: relative; isolation: isolate; overflow: hidden;
+  /* El halo necesita aire para no cortarse contra los bordes de la hoja */
+  margin: var(--space-1); padding: var(--space-5);
+  color: #f5f5f7; border: 2px solid transparent; border-radius: 20px;
+  background:
+    linear-gradient(145deg, #1b1c1f, #050506 55%, #141518) padding-box,
+    radial-gradient(150px circle at var(--x) var(--y), #fff, rgba(255, 255, 255, .7) 35%, transparent 70%) border-box,
+    conic-gradient(from var(--giro), #6f737a, #fff 8%, #8d9199 18%, #55585e 42%, #f5f6f8 55%, #7c8088 68%, #55585e 90%, #6f737a) border-box;
+  box-shadow: 0 0 6px rgba(235, 240, 250, .65), 0 0 22px rgba(200, 210, 230, .38), 0 14px 34px rgba(0, 0, 0, .45);
+  animation: fid-halo 3.2s ease-in-out infinite;
+  touch-action: pan-y;
+  transform: perspective(900px) rotateX(var(--rx)) rotateY(var(--ry));
+  transition: transform .25s ease-out;
+}
+/* Brillo que sigue el dedo o el cursor. Suave para que el texto se siga leyendo */
+.fid-tarjeta::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1; mix-blend-mode: screen;
+  background:
+    radial-gradient(240px circle at var(--x) var(--y), rgba(255, 255, 255, .22), rgba(190, 200, 215, .08) 40%, transparent 70%),
+    linear-gradient(115deg, transparent calc(var(--x) - 18%), rgba(255, 255, 255, .08) var(--x), transparent calc(var(--x) + 18%));
+}
+@keyframes fid-halo {
+  50% { box-shadow: 0 0 10px rgba(255, 255, 255, .85), 0 0 34px rgba(205, 215, 240, .55), 0 14px 34px rgba(0, 0, 0, .45); }
+}
+.fid-tarjeta__nombre {
+  margin: 0; letter-spacing: .08em; text-transform: uppercase;
+  font-size: var(--text-headline); line-height: var(--leading-headline); font-weight: var(--weight-semibold);
+  /* Plata más clara que la de los sellos: se lee aun con el brillo encima */
+  background: linear-gradient(135deg, #f5f6f8 0%, #c4c8cf 22%, #eef0f3 45%, #bfc3ca 68%, #e4e7eb 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.fid-tarjeta__texto { margin: 0; font-size: var(--text-body); line-height: var(--leading-body); }
+.fid-tarjeta__nota { margin: var(--space-1) 0 0; font-size: var(--text-footnote); line-height: var(--leading-footnote); color: #c9ccd2; }
+
+/* Sellos: lleno (plata y marca) o vacío (borde punteado y número). Las letras
+   de adentro crecen con la tarjeta, no más que el círculo */
+.fid-sellos {
+  container-type: inline-size;
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px;
+  margin: var(--space-4) 0; padding: 0; list-style: none;
+}
+.fid-sello {
+  aspect-ratio: 1; min-width: 0; display: grid; place-items: center;
+  border: 1.5px dashed #8d919a; border-radius: 50%; color: #e1e3e8;
+  font-size: min(1rem, 6cqi); font-weight: var(--weight-semibold); line-height: 1;
+}
+.fid-sello--premio:not(.fid-sello--lleno) { border: 2px solid #e3e5e9; color: #fff; font-size: min(.75rem, 4cqi); }
+.fid-sello--lleno { background: var(--plata); color: #0b0b0c; border: 0; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .55); }
+.fid-sello .icon { width: 50%; height: 50%; stroke-width: 3; }
+
+/* Premios: con texto grande la etiqueta baja de línea */
+#cuentaPremios p.row { margin: 0; }
+.fid-premio { flex-wrap: wrap; }
+.fid-premio > .row__main { flex: 1 1 12rem; }
+.fid-premio > .badge { margin-left: auto; }
+.fid-premio--canjeado .row__title, .fid-premio--vencido .row__title { color: var(--label-secondary); }
+.fid-premio--vencido .row__title { text-decoration: line-through; }
+.fid-pasados { margin-top: var(--space-6); }
+
+#cuentaTarjeta .loading-block { padding-block: var(--space-8); }
+
+@media (prefers-reduced-motion: reduce) {
+  .fid-tarjeta { transform: none; transition: none; animation: none; }
+}
+@media (prefers-contrast: more) {
+  .fid-tarjeta { animation: none; border-color: #fff; background: #000; }
+  .fid-tarjeta::after { display: none; }
+  .fid-tarjeta__nombre { background: none; color: #fff; }
+  .fid-tarjeta__nota, .fid-sello { color: #fff; }
+  .fid-sello { border-color: #fff; }
+  .fid-sello--lleno { background: #fff; color: #000; }
+}
+/* Colores forzados: se quitan los degradados, queda borde y texto del sistema */
+@media (forced-colors: active) {
+  .fid-tarjeta { border-color: CanvasText; }
+  .fid-tarjeta::after { display: none; }
+  .fid-tarjeta__nombre { background: none; color: CanvasText; }
+  .fid-sello--lleno { border: 4px solid CanvasText; }
+}
