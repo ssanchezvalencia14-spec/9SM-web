@@ -1,6 +1,6 @@
 # Plan
 
-Estado: pendiente de `Plan aprobado`.
+Estado: `Plan aprobado` el 2026-12-04. Incluye la excepción de dejar el repo en la cuenta personal (P02).
 
 ## Tareas
 | # | Tarea | Zona | Toca compartido | Depende de | Ola | Hecho cuando (visto en pantalla) |
