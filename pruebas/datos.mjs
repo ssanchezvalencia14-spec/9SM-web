@@ -34,7 +34,16 @@ const dueno = { Authorization: 'Bearer owner', 'Content-Type': 'application/json
 export const leer = (ruta) => pedir(`${BASE}/${ruta}.json?ns=${NS}`, { headers: dueno });
 export const escribir = (ruta, valor) => pedir(`${BASE}/${ruta}.json?ns=${NS}`, { method: 'PUT', headers: dueno, body: JSON.stringify(valor) });
 
+/* La base y los accesos no arrancan a la vez */
+async function esperar(url) {
+  for (let i = 0; i < 60; i++) {
+    try { await fetch(url); return; } catch { await new Promise((ok) => setTimeout(ok, 500)); }
+  }
+  throw new Error('No responde ' + url + ': ¿están encendidos los emuladores?');
+}
+
 export async function reiniciar({ citas = {}, avisosDe = [] } = {}) {
+  await esperar(ACCESO);
   await pedir(`${ACCESO}/emulator/v1/projects/${PROYECTO}/accounts`, { method: 'DELETE' });
   for (const b of BARBEROS) {
     await pedir(`${ACCESO}/identitytoolkit.googleapis.com/v1/accounts:signUp?key=demo-key`, {

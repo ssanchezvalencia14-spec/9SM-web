@@ -5,6 +5,8 @@ export const test = base.extend({
   page: async ({ page }, use) => {
     const reales = [];
     await page.context().route(/sm-72741|9sm\.site/, (ruta) => { reales.push(ruta.request().url()); return ruta.abort(); });
+    // La base en tiempo real viaja por WebSocket, que route() no intercepta
+    await page.context().routeWebSocket(/sm-72741|9sm\.site/, (ws) => { reales.push(ws.url()); ws.close(); });
     await use(page);
     expect(reales, 'la prueba intentó usar los servicios reales').toEqual([]);
   },

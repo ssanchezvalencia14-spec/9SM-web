@@ -8,7 +8,8 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { RAIZ, PROYECTO, NS, PUERTOS, BASE, ACCESO, CRON_SECRET } from './entorno.mjs';
+import { RAIZ, PROYECTO, NS, PUERTOS, BASE, CRON_SECRET } from './entorno.mjs';
+import { paraPruebas } from './desvio.mjs';
 
 Object.assign(process.env, {
   FIREBASE_DATABASE_EMULATOR_HOST: '127.0.0.1:' + PUERTOS.base,
@@ -23,29 +24,6 @@ let avisos = [];
 const webpush = require('web-push');
 webpush.setVapidDetails = () => {};
 webpush.sendNotification = async (sub, cuerpo) => { avisos.push({ endpoint: sub.endpoint, ...JSON.parse(cuerpo) }); };
-
-const REAL = 'https://sm-72741-default-rtdb.firebaseio.com';
-const FICTICIA = `https://${NS}.firebaseio.com`;
-const DESVIO = `<script>
-(function () {
-  var original = firebase.initializeApp.bind(firebase);
-  firebase.initializeApp = function (cfg, nombre) {
-    var app = original(Object.assign({}, cfg, { apiKey: 'demo-key', projectId: '${PROYECTO}', authDomain: '${PROYECTO}.firebaseapp.com', databaseURL: '${FICTICIA}' }), nombre);
-    app.database().useEmulator('127.0.0.1', ${PUERTOS.base});
-    if (app.auth) app.auth().useEmulator('${ACCESO}', { disableWarnings: true });
-    return app;
-  };
-})();
-</script>`;
-
-export function paraPruebas(html) {
-  const sdk = [...html.matchAll(/<script[^>]+firebasejs\/[^>]+><\/script>/g)].pop();
-  if (!sdk) return html;
-  const fin = sdk.index + sdk[0].length;
-  html = html.slice(0, fin) + '\n' + DESVIO + html.slice(fin);
-  html = html.replace(/(FB_URL\s*=\s*)'[^']*'/, "$1'/__db'");
-  return html.split(REAL).join(FICTICIA);
-}
 
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.txt': 'text/plain; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.mp4': 'video/mp4', '.webm': 'video/webm', '.glb': 'model/gltf-binary', '.woff2': 'font/woff2' };
 
@@ -80,8 +58,9 @@ function estatico(url, res) {
   const privado = /^\/(api|pruebas|node_modules|\.)/.test(rel);
   if (privado || !archivo.startsWith(RAIZ + path.sep) || !fs.existsSync(archivo) || !fs.statSync(archivo).isFile()) { res.writeHead(404); return res.end('No existe'); }
   const ext = path.extname(archivo).toLowerCase();
+  const html = ext === '.html' ? paraPruebas(fs.readFileSync(archivo, 'utf8'), rel) : null;
   res.writeHead(200, { 'Content-Type': TIPOS[ext] || 'application/octet-stream', 'Cache-Control': 'no-store' });
-  if (ext === '.html') return res.end(paraPruebas(fs.readFileSync(archivo, 'utf8')));
+  if (html !== null) return res.end(html);
   fs.createReadStream(archivo).pipe(res);
 }
 

@@ -15,7 +15,7 @@ const ejecutable = process.platform === 'win32' ? 'java.exe' : 'java';
 /* Carpeta de Java 21 ya descargado, o null */
 export function javaHome() {
   if (!fs.existsSync(CARPETA)) return null;
-  for (const d of fs.readdirSync(CARPETA)) {
+  for (const d of fs.readdirSync(CARPETA).filter((d) => !d.startsWith('.'))) {
     for (const h of [path.join(CARPETA, d), path.join(CARPETA, d, 'Contents', 'Home')]) {
       if (fs.existsSync(path.join(h, 'bin', ejecutable))) return h;
     }
@@ -28,18 +28,26 @@ async function instalar() {
   const so = { win32: 'windows', linux: 'linux', darwin: 'mac' }[process.platform];
   const arq = process.arch === 'arm64' ? 'aarch64' : 'x64';
   const url = `https://api.adoptium.net/v3/assets/latest/21/hotspot?architecture=${arq}&image_type=jre&os=${so}&vendor=eclipse`;
-  const [info] = await (await fetch(url)).json();
+  const consulta = await fetch(url);
+  const [info] = consulta.ok ? await consulta.json() : [];
+  if (!info) throw new Error('Adoptium no devolvió Java 21 para este sistema (' + consulta.status + ')');
   const { link, checksum, name } = info.binary.package;
   console.log('Descargando ' + name + '…');
-  const datos = Buffer.from(await (await fetch(link)).arrayBuffer());
+  const descarga = await fetch(link);
+  if (!descarga.ok) throw new Error('Falló la descarga de Java (' + descarga.status + ')');
+  const datos = Buffer.from(await descarga.arrayBuffer());
   if (createHash('sha256').update(datos).digest('hex') !== checksum) throw new Error('La descarga de Java no coincide con su firma sha256');
-  fs.mkdirSync(CARPETA, { recursive: true });
-  const archivo = path.join(CARPETA, name);
-  fs.writeFileSync(archivo, datos);
+  // Se extrae aparte: una extracción a medias no debe darse por instalada
+  const temporal = path.join(CARPETA, '.parcial');
+  fs.rmSync(temporal, { recursive: true, force: true });
+  fs.mkdirSync(temporal, { recursive: true });
+  fs.writeFileSync(path.join(temporal, name), datos);
   // El tar de Windows (bsdtar) abre también los .zip
   const tar = process.platform === 'win32' ? path.join(process.env.SystemRoot, 'System32', 'tar.exe') : 'tar';
-  execFileSync(tar, ['-xf', name], { cwd: CARPETA, stdio: 'inherit' });
-  fs.rmSync(archivo);
+  execFileSync(tar, ['-xf', name], { cwd: temporal, stdio: 'inherit' });
+  fs.rmSync(path.join(temporal, name));
+  for (const d of fs.readdirSync(temporal)) fs.renameSync(path.join(temporal, d), path.join(CARPETA, d));
+  fs.rmSync(temporal, { recursive: true });
   console.log('Java 21 instalado en ' + javaHome());
 }
 
