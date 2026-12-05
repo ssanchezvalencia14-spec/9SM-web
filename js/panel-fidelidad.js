@@ -145,9 +145,9 @@
   }
 
   function filaUsado(p) {
-    return '<p class="fid-premios__titulo">Premio de esta cita</p>'
+    return '<p class="fid-premios__titulo">Premio usado en esta cita</p>'
       + '<p class="fid-premio fid-premio--usado"><svg class="icon" aria-hidden="true"><use href="#i-check-circle"/></svg>'
-      + '<span><strong>' + esc(nombrePremio(p.tipo)) + '</strong> usado</span></p>';
+      + '<span><strong>' + esc(nombrePremio(p.tipo)) + '</strong></span></p>';
   }
 
   /* Valor sugerido con el premio: descuento sobre el precio de lista, corte

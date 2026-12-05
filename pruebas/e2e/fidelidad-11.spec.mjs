@@ -11,13 +11,13 @@ test('fidelidad-11 · con corte gratis la cita se cobra en 0 y no suma sello', a
   await page.locator('.tabbar__item[data-tab="hoy"]').click();
   await page.locator('#appt--CitaCarlaGrat').getByRole('button', { name: 'Completar' }).click();
   await page.locator('#payPremios').getByRole('button', { name: 'Usar' }).click();
-  await expect(page.locator('#payPremios')).toContainText('Corte gratis usado');
+  await expect(page.locator('#payPremios')).toContainText(/Premio usado en esta citas*Corte gratis/);
   await expect(page.locator('#payMonto')).toHaveValue('0');
   await expect(page.locator('#payEfectivo')).toBeFocused();
   // Cierra la hoja sin pagar y la vuelve a abrir: el premio sigue puesto y el valor en 0
   await page.getByRole('button', { name: 'Volver' }).click();
   await page.locator('#appt--CitaCarlaGrat').getByRole('button', { name: 'Completar' }).click();
-  await expect(page.locator('#payPremios')).toContainText('Corte gratis usado');
+  await expect(page.locator('#payPremios')).toContainText(/Premio usado en esta citas*Corte gratis/);
   await expect(page.locator('#payMonto')).toHaveValue('0');
   await page.locator('#payEfectivo').click();
   await expect(page.locator('#fidAviso')).toContainText('Corte gratis usado. Esta cita no suma sello.');

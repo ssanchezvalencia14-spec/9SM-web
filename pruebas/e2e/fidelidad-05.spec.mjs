@@ -20,7 +20,7 @@ test('fidelidad-05 · el barbero canjea un premio una sola vez', async ({ page, 
   await expect(premios).toContainText('Premios de Carla');
   await expect(premios).toContainText('Descuento del 10 %');
   await premios.getByRole('button', { name: 'Usar' }).click();
-  await expect(premios).toContainText('Descuento del 10 % usado');
+  await expect(premios).toContainText(/Premio usado en esta citas*Descuento del 10 %/);
   await expect(page.locator('#payMonto')).toHaveValue('31500');
   await page.locator('#payEfectivo').click();
 
