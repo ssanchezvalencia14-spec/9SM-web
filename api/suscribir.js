@@ -92,10 +92,11 @@ function mismoEquipo(guardada, sub) {
 async function soltar(uid, sub) {
   const citas = (await c.db().ref('bookings').orderByChild('uid').equalTo(uid).once('value')).val() || {};
   const rutas = [RUTAS.subsCuenta(uid)].concat(Object.keys(citas).map(function(k) { return 'pushSubs/citas/' + k; }));
-  for (const ruta of rutas) {
+  // A la vez: con mucho historial, una por una el navegador se cansa de esperar
+  await Promise.all(rutas.map(async function(ruta) {
     const guardadas = (await c.db().ref(ruta).once('value')).val() || {};
     for (const id of Object.keys(guardadas)) {
       if (mismoEquipo(guardadas[id], sub)) await c.db().ref(ruta + '/' + id).remove();
     }
-  }
+  }));
 }

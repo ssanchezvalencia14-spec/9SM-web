@@ -30,7 +30,8 @@ async function anotar(uid, aviso) {
   await c.db().ref(RUTAS.avisos(uid)).push({
     tipo: aviso.tipo, titulo: aviso.titulo, texto: aviso.texto, url: aviso.url || '/', ts: Date.now(), leido: false
   });
-  return sigue(uid);
+  // Ya quedó escrito: si no se puede volver a comprobar, el aviso sale igual
+  try { return await sigue(uid); } catch (e) { console.error('avisos, cuenta ' + uid + ':', e); return true; }
 }
 
 /* Envía una sola vez a cada celular aunque esté suscrito en varias rutas (la

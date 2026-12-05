@@ -6,13 +6,15 @@ const estado = (ultima, extra = {}) => ({ estado: { avisosActivos: 1, ultimaRese
 const suya = (uid, dias, extra = {}) => cita({ date: fecha(dias), time: '11:00', nombre: uid, telefono: '3001112233', uid, ...extra });
 
 test('avisos-05 · «ya toca corte» a los 21 días sin reservar, una sola vez', async ({ request }) => {
-  const uids = ['toca', 'veinte', 'pendiente', 'atendida', 'sinavisos', 'avisada', 'otravez', 'borrada'];
+  const uids = ['toca', 'veinte', 'pendiente', 'atendida', 'sinavisos', 'avisada', 'otravez', 'borrada', 'sinmarcar'];
   await reiniciar({
     citas: {
       '-CitaVieja0001': suya('toca', -25, { status: 'done' }),
       '-CitaCancel0001': suya('toca', -2, { status: 'cancelled' }),
       '-CitaFutura0001': suya('pendiente', 5),
       '-CitaReciente01': suya('atendida', -3, { status: 'done' }),
+      // La atendieron pero el barbero no la ha completado
+      '-CitaSinMarcar1': suya('sinmarcar', -3),
     },
     cuentas: {
       toca: estado(-21), veinte: estado(-20), pendiente: estado(-40), atendida: estado(-40),
@@ -20,6 +22,7 @@ test('avisos-05 · «ya toca corte» a los 21 días sin reservar, una sola vez',
       avisada: estado(-40, { yaTocaEnviado: fecha(-10) }),
       otravez: estado(-25, { yaTocaEnviado: fecha(-60) }),
       borrada: estado(-40),
+      sinmarcar: estado(-40),
     },
   });
   // Cuentas con acceso en Firebase Auth (todas menos la borrada)
@@ -40,7 +43,7 @@ test('avisos-05 · «ya toca corte» a los 21 días sin reservar, una sola vez',
     expect(lista).toHaveLength(1);
     expect(lista[0]).toMatchObject({ tipo: 'yaToca', titulo: 'Ya toca corte' });
   }
-  for (const u of ['veinte', 'pendiente', 'atendida', 'sinavisos', 'avisada', 'borrada']) {
+  for (const u of ['veinte', 'pendiente', 'atendida', 'sinavisos', 'avisada', 'borrada', 'sinmarcar']) {
     expect(await leer(`cuentas/${u}/avisos`), u).toBeNull();
   }
   expect(await leer('cuentas/borrada/estado/yaTocaEnviado')).toBeNull();

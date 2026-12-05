@@ -72,13 +72,22 @@ async function yaToca(ahora) {
     if (!e.avisosActivos || !ultima || ultima > limite || e.yaTocaEnviado > ultima) continue;
     try {
       const citas = Object.values((await c.db().ref('bookings').orderByChild('uid').equalTo(uid).once('value')).val() || {});
-      // Ni citas por venir ni una atendida hace poco (reservada con mucha anticipación)
-      if (citas.some(function(b) { return b && b.status !== 'cancelled' && b.status !== 'blocked' && String(b.date || '') > limite && (b.status === 'pending' ? b.date >= hoy : true); })) continue;
+      // Ni citas por venir ni una de hace poco (reservada con mucha anticipación),
+      // aunque el barbero todavía no la haya marcado como completada
+      if (citas.some(function(b) { return b && b.status !== 'cancelled' && b.status !== 'blocked' && String(b.date || '') > limite; })) continue;
       if (!(await a.existe(uid))) continue;
       const r = await c.db().ref(RUTAS.estado(uid) + '/yaTocaEnviado').transaction(function(v) { return v > ultima ? undefined : hoy; });
-      if (!r.committed) continue;
+      // La cuenta pudo borrarse justo antes de marcar: no queda nada suelto
+      if (!r.committed || !(await a.sigue(uid))) continue;
       const aviso = { tipo: 'yaToca', titulo: 'Ya toca corte', texto: 'Hace más de 3 semanas que no reservas. Aparta tu hora cuando quieras.', url: '/', tag: 'yatoca' };
-      if (!(await a.anotar(uid, aviso))) continue;
+      let anotado;
+      try { anotado = await a.anotar(uid, aviso); }
+      catch (err) {
+        // No quedó en ninguna parte: se quita la marca y la próxima corrida lo intenta
+        await c.db().ref(RUTAS.estado(uid) + '/yaTocaEnviado').set(e.yaTocaEnviado || null);
+        throw err;
+      }
+      if (!anotado) continue;
       await a.enviarSinRepetir([RUTAS.subsCuenta(uid)], { titulo: aviso.titulo, texto: aviso.texto, url: aviso.url, tag: aviso.tag });
       enviados++;
     } catch (err) {

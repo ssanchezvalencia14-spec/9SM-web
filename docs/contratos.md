@@ -61,7 +61,7 @@ Idempotencia: el sello, la tarjeta y el premio se escriben en una sola transacci
 
 | Función | Cambio |
 |---|---|
-| `recordatorios` | Además de `pushSubs/citas/{clave}`, manda a `pushSubs/cuentas/{uid}` si la cita tiene `uid`, sin repetir un mismo celular, y deja el aviso (`recordatorio`) en Mi cuenta. Entre las 10 a. m. y las 7 p. m. (Colombia) manda «ya toca corte» a las cuentas con avisos activos cuya `estado/ultimaReserva` tiene 21 días o más, sin citas pendientes ni atendidas en esos 21 días; marca `estado/yaTocaEnviado` y sale una sola vez por temporada sin reservar. Si la cuenta ya no existe no se escribe nada. Mismo `Authorization: Bearer CRON_SECRET` y misma salida `{ ok, enviados }` |
+| `recordatorios` | Además de `pushSubs/citas/{clave}`, manda a `pushSubs/cuentas/{uid}` si la cita tiene `uid`, sin repetir un mismo celular, y deja el aviso (`recordatorio`) en Mi cuenta. Entre las 10 a. m. y las 7 p. m. (Colombia) manda «ya toca corte» a las cuentas con avisos activos cuya `estado/ultimaReserva` tiene 21 días o más, sin citas pendientes por venir ni citas sin cancelar en esos 21 días; marca `estado/yaTocaEnviado` y sale una sola vez por temporada sin reservar. Si la cuenta ya no existe no se escribe nada. Mismo `Authorization: Bearer CRON_SECRET` y misma salida `{ ok, enviados }` |
 | `avisar` | En `nueva`, si la cita tiene `uid`, actualiza `cuentas/{uid}/estado/ultimaReserva`. En `cancelada`, avisa también a la cuenta (celulares sin repetir y aviso `cancelada` en Mi cuenta). Las piezas comunes de avisos están en `api/_avisos.js` |
 
 ## Web (`index.html` y su copia)

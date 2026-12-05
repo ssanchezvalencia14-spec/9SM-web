@@ -63,9 +63,12 @@ test('avisos-07 · en un celular compartido no llegan ni se ven los avisos de la
 
   // Sin conexión con el servidor al salir: el navegador anula la suscripción
   await page.route('**/api/suscribir', (r) => r.abort());
+  await page.evaluate(() => localStorage.setItem('9sm_push_panel', '1'));
   await cerrarSesion(page);
   await expect.poll(() => page.evaluate(() => localStorage.getItem('__avisos_sub'))).toBeNull();
   expect(await equiposEn(deCarla)).toContain(CELULAR);
+  // El panel de este navegador deja de darse por activado
+  expect(await page.evaluate(() => localStorage.getItem('9sm_push_panel'))).toBeNull();
   // Al volver la conexión se termina de quitar
   await page.unroute('**/api/suscribir');
   await abrirWeb(page);

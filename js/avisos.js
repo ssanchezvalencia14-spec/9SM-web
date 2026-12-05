@@ -125,7 +125,10 @@
   function anularAqui(endpoint) {
     return registro().then(function (reg) {
       return reg && reg.pushManager.getSubscription().then(function (s) {
-        return s && s.endpoint === endpoint ? s.unsubscribe() : null;
+        if (!s || s.endpoint !== endpoint) return null;
+        // El panel usa la misma suscripción: que vuelva a ofrecer activarla
+        try { localStorage.removeItem('9sm_push_panel'); } catch (e) {}
+        return s.unsubscribe();
       });
     }).catch(function () {});
   }
@@ -185,7 +188,7 @@
     if (!uid || ocupado || impedimento()) return pintar();
     ocupado = 'activar'; fallo = '';
     // Se llama directo desde el toque: si no, el navegador no pide el permiso
-    var permiso = window.pushSuscribir();
+    var permiso = conPlazo(window.pushSuscribir());
     pintar();
     permiso.then(function (sub) {
       return enCola(function () { return vincular(uid, sub); });
@@ -197,6 +200,19 @@
       ocupado = '';
       pintar();
       enfocar();
+    });
+  }
+  /* La persona puede tardar en contestar el permiso; una vez concedido, si el
+     navegador no entrega la suscripción se avisa y se puede reintentar */
+  function conPlazo(promesa) {
+    return new Promise(function (ok, mal) {
+      var desde = 0;
+      var reloj = setInterval(function () {
+        if (!window.Notification || Notification.permission !== 'granted') return;
+        desde = desde || Date.now();
+        if (Date.now() - desde >= ESPERA) { clearInterval(reloj); mal(new Error('tarde')); }
+      }, 500);
+      promesa.then(function (v) { clearInterval(reloj); ok(v); }, function (e) { clearInterval(reloj); mal(e); });
     });
   }
   function desactivar() {
