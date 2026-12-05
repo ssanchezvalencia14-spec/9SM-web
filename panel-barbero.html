@@ -42,6 +42,38 @@
     @media (max-width: 480px) { .bal-dia { grid-template-columns: 72px 1fr auto; gap: var(--space-2); } .bal-dia__valor { min-width: 80px; } }
     .pay-monto { padding: var(--space-3) var(--space-4) var(--space-4); display: grid; gap: var(--space-1); text-align: left; }
     .pay-monto label { font-size: var(--text-footnote); color: var(--label-secondary); }
+    /* Fidelidad (js/panel-fidelidad.js): premios en la hoja de pago, aviso del sello y porcentajes */
+    .fid-premios { padding: var(--space-3) var(--space-4); border-top: 0.5px solid var(--separator); text-align: left; display: grid; gap: var(--space-2); }
+    .fid-premios__titulo { margin: 0; font-size: var(--text-footnote); font-weight: 600; color: var(--label-secondary); }
+    .fid-premios__nota { margin: 0; font-size: var(--text-footnote); color: var(--label-secondary); }
+    .fid-premios__error { margin: 0; font-size: var(--text-footnote); color: var(--red); }
+    .fid-premio { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin: 0; min-height: 44px; }
+    .fid-premio small { display: block; font-size: var(--text-caption-1); color: var(--label-secondary); }
+    .fid-premio .btn { min-height: 44px; }
+    .fid-premio--usado { justify-content: flex-start; gap: var(--space-2); color: var(--green); }
+    .fid-premio--usado span { color: var(--label); }
+    .fid-aviso { position: fixed; z-index: 95; left: var(--space-3); right: var(--space-3); bottom: calc(var(--tabbar-h) + var(--space-5) + var(--safe-bottom)); display: flex; justify-content: center; pointer-events: none; }
+    .fid-aviso .notice { pointer-events: auto; width: 100%; max-width: 520px; align-items: center; background: var(--material-thick); -webkit-backdrop-filter: var(--material-blur); backdrop-filter: var(--material-blur); box-shadow: var(--shadow-3, 0 8px 28px rgba(0,0,0,.18)); }
+    /* Fondo opaco: el color de estado va encima del material, sin dejar ver lo de abajo */
+    .fid-aviso .notice--success { background: linear-gradient(var(--green-fill), var(--green-fill)), var(--bg-grouped-secondary, var(--bg-secondary, #fff)); }
+    .fid-aviso .notice--error { background: linear-gradient(var(--red-fill), var(--red-fill)), var(--bg-grouped-secondary, var(--bg-secondary, #fff)); }
+    .fid-aviso .notice--warning { background: linear-gradient(var(--orange-fill), var(--orange-fill)), var(--bg-grouped-secondary, var(--bg-secondary, #fff)); }
+    .fid-aviso .notice--info { background: var(--bg-grouped-secondary, var(--bg-secondary, #fff)); }
+    .fid-aviso .notice .icon-btn { flex: none; }
+    @media (min-width: 1024px) { .fid-aviso { bottom: var(--space-6); } }
+    .fid-sorteos { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+    .fid-sorteo { margin: 0; padding: 0; border: 0; min-width: 0; }
+    .fid-sorteo__titulo { float: left; width: 100%; padding: 0; }
+    .fid-sorteo .card { clear: both; display: grid; gap: var(--space-2); }
+    .fid-acceso { flex-wrap: wrap; row-gap: var(--space-2); }
+    .fid-acceso .row__main { flex: 1 1 200px; }
+    .fid-acceso__lado { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+    .fid-fila { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: 44px; }
+    .fid-fila label { font-size: var(--text-body); }
+    .fid-fila__control { width: 116px; flex: none; }
+    .fid-fila__control .field__input { text-align: right; font-variant-numeric: tabular-nums; }
+    .fid-fila.field--error .field__control { box-shadow: inset 0 0 0 2px var(--red); }
+    .fid-suma { margin: var(--space-1) 0 0; }
   </style>
 </head>
 <body>
@@ -131,6 +163,7 @@
     <a class="sidebar__item" id="navClientes" data-nav="clientes" data-admin href="#clientes" hidden><svg class="icon" aria-hidden="true"><use href="#i-persons"/></svg>Clientes</a>
     <a class="sidebar__item" id="navInventario" data-nav="inventario" data-admin href="#inventario" hidden><svg class="icon" aria-hidden="true"><use href="#i-box"/></svg>Inventario</a>
     <a class="sidebar__item" id="navWeb" data-nav="web" data-admin href="#web" hidden><svg class="icon" aria-hidden="true"><use href="#i-globe"/></svg>Personalizar web</a>
+    <a class="sidebar__item" id="navFidelidad" data-nav="fidelidad" data-admin href="#fidelidad" hidden><svg class="icon" aria-hidden="true"><use href="#i-star"/></svg>Fidelidad</a>
     <div class="sidebar__footer">
       <button class="sidebar__item" type="button" style="width:100%" onclick="doLogout()"><svg class="icon" aria-hidden="true"><use href="#i-logout"/></svg>Cerrar sesión</button>
     </div>
@@ -330,6 +363,11 @@
         <button class="btn btn--gray" type="button" onclick="webAddBarber()"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>Añadir barbero</button>
         <p class="list-footer" style="padding:0">Aparecen como opción al reservar. La foto es una ruta dentro de assets, por ejemplo assets/barber3.jpg</p>
 
+        <!-- Acceso al panel de cada barbero (P08, js/panel-fidelidad.js) -->
+        <h3 class="list-header" style="margin-top:var(--space-8)">Acceso al panel</h3>
+        <ul class="list" id="accesoLista"><li class="row"><span class="row__main"><span class="row__title t-secondary">Revisando…</span></span></li></ul>
+        <p class="list-footer">Un barbero nuevo necesita su cuenta en Firebase (su correo y una clave) y que le des acceso aquí. Guarda antes los cambios de Barberos. Quitar un acceso o nombrar otro administrador se hace en la consola de Firebase. <button class="btn btn--plain btn--small" type="button" onclick="NexoFidelidad.accesoCargar()">Revisar de nuevo</button></p>
+
         <h3 class="list-header" style="margin-top:var(--space-8)">Servicios y precios</h3>
         <div id="webServices"></div>
         <button class="btn btn--gray" type="button" onclick="webAddService()"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>Añadir servicio</button>
@@ -362,6 +400,19 @@
           </div>
         </div>
         <div class="save-bar"><button class="btn btn--filled" type="button" id="webSaveBtn" onclick="webSave()">Guardar y publicar</button><button class="btn btn--plain" type="button" onclick="webLoad(true)">Descartar cambios</button><span class="status-inline" id="webSaveMsg" role="status"></span></div>
+      </div>
+
+      <!-- Fidelidad · porcentajes del sorteo (js/panel-fidelidad.js, solo administrador) -->
+      <div id="fidelidadView" style="max-width:760px" hidden>
+        <p class="t-subhead t-secondary" style="margin:0 0 var(--space-4)">Cada cita atendida de un cliente con cuenta suma un sello. En el sello 5 y en el 10 se sortea un premio con estos porcentajes; al llegar a 10 la tarjeta vuelve a empezar.</p>
+        <span class="status-inline" id="fidMsg" role="status" hidden></span>
+        <form id="fidForm" onsubmit="event.preventDefault(); NexoFidelidad.guardarPorcentajes()" novalidate hidden>
+          <div class="fid-sorteos" id="fidSorteos"></div>
+          <h3 class="list-header" style="margin-top:var(--space-6)">Vencimiento</h3>
+          <div class="card"><div class="fid-fila" id="fidVenceField"><label for="fidVence">Días para usar un premio</label><div class="field__control fid-fila__control"><input class="field__input" type="number" inputmode="numeric" min="1" max="365" step="1" id="fidVence"><span class="field__suffix">días</span></div></div></div>
+          <p class="list-footer" id="fidActualizado"></p>
+          <div class="save-bar"><button class="btn btn--filled" type="submit" id="fidGuardar">Guardar porcentajes</button><button class="btn btn--plain" type="button" onclick="NexoFidelidad.abrirPorcentajes()">Descartar cambios</button></div>
+        </form>
       </div>
     </div>
   </main>
@@ -396,6 +447,7 @@
       <li><a class="row row--icon" href="#clientes" data-mas="clientes"><span class="row__icon"><svg class="icon" aria-hidden="true"><use href="#i-persons"/></svg></span><span class="row__main"><span class="row__title">Clientes</span></span><span class="row__chevron"><svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg></span></a></li>
       <li><a class="row row--icon" href="#inventario" data-mas="inventario"><span class="row__icon"><svg class="icon" aria-hidden="true"><use href="#i-box"/></svg></span><span class="row__main"><span class="row__title">Inventario</span></span><span class="row__chevron"><svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg></span></a></li>
       <li><a class="row row--icon" href="#web" data-mas="web"><span class="row__icon"><svg class="icon" aria-hidden="true"><use href="#i-globe"/></svg></span><span class="row__main"><span class="row__title">Personalizar web</span></span><span class="row__chevron"><svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg></span></a></li>
+      <li><a class="row row--icon" href="#fidelidad" data-mas="fidelidad"><span class="row__icon"><svg class="icon" aria-hidden="true"><use href="#i-star"/></svg></span><span class="row__main"><span class="row__title">Fidelidad</span></span><span class="row__chevron"><svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg></span></a></li>
     </ul>
     <ul class="list" style="margin-top:var(--space-5)">
       <li><button class="row" type="button" style="justify-content:center;color:var(--red)" onclick="mbnCloseMore(); doLogout()">Cerrar sesión</button></li>
@@ -424,6 +476,7 @@
 <div class="action-sheet" id="payOverlay" role="dialog" aria-modal="true" aria-labelledby="payTitle" hidden>
   <div class="action-sheet__group">
     <div class="action-sheet__head"><p class="action-sheet__title" id="payTitle">¿Cómo pagó el cliente?</p><p class="action-sheet__text" id="paySub"></p></div>
+    <div class="fid-premios" id="payPremios" hidden></div>
     <div class="pay-monto"><label for="payMonto">Valor que pagó el cliente (cámbialo si hubo descuento o propina)</label><div class="field__control"><span class="field__suffix">$</span><input class="field__input" type="number" id="payMonto" min="0" step="1000" inputmode="numeric"></div></div>
     <button class="action-sheet__btn" type="button" id="payEfectivo"><svg class="icon" aria-hidden="true"><use href="#i-cash"/></svg>Efectivo</button>
     <button class="action-sheet__btn" type="button" id="payTransferencia"><svg class="icon" aria-hidden="true"><use href="#i-transfer"/></svg>Transferencia</button>
@@ -736,6 +789,8 @@ function servicePrice(name, barberId) {
 function apptPrice(a) {
   var cobrado = Number(a && a.paidAmount);
   if (cobrado > 0) return cobrado;
+  // Corte gratis de la tarjeta de fidelidad: ya pagado y en 0
+  if (a && a.premio && a.premio.tipo === 'corteGratis' && a.paymentMethod) return 0;
   return servicePrice(a && a.service, a && a.barber);
 }
 function formatCOP(n) { return '$' + Math.round(n).toLocaleString('es-CO'); }
@@ -906,6 +961,8 @@ function loadAppointments() {
     renderTab();
     renderCalendar();
     renderBlockPanel();
+    // Citas completadas con cuenta que siguen sin sello (js/panel-fidelidad.js)
+    if (window.NexoFidelidad) NexoFidelidad.alCargarCitas(allAppointments);
   };
   db.ref('bookings').on('value', dbListener);
 }
@@ -949,7 +1006,7 @@ function monthKey() {
   return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0');
 }
 
-const TAB_TITULOS = { calendario:'Calendario', hoy:'Hoy', semana:'Esta semana', todas:'Todas las citas', bloquear:'Bloquear espacios', clientes:'Clientes', inventario:'Inventario', balance:'Balance', web:'Personalizar web', horario:'Mi horario', nuevacita:'Nueva cita' };
+const TAB_TITULOS = { calendario:'Calendario', hoy:'Hoy', semana:'Esta semana', todas:'Todas las citas', bloquear:'Bloquear espacios', clientes:'Clientes', inventario:'Inventario', balance:'Balance', web:'Personalizar web', horario:'Mi horario', nuevacita:'Nueva cita', fidelidad:'Fidelidad' };
 // Una frase corta por pantalla, para no tener que adivinar qué hace cada una
 const TAB_SUBS = {
   calendario: 'El mes completo. Pulsa un día para ver sus citas.',
@@ -962,14 +1019,15 @@ const TAB_SUBS = {
   balance:    'Ingresos de las citas marcadas como completadas.',
   clientes:   'Clientes que han reservado, con su última visita.',
   inventario: 'Productos del local y sus existencias.',
-  web:        'Cambia textos, fotos, precios y secciones de la web.'
+  web:        'Cambia textos, fotos, precios y secciones de la web.',
+  fidelidad:  'Porcentajes del sorteo de premios y días para usarlos.'
 };
-const TAB_VISTAS = { calendario:'calendarView', bloquear:'blockView', clientes:'clientsView', inventario:'inventoryView', balance:'balanceView', web:'webView', horario:'horarioView', nuevacita:'nuevaCitaView' };
+const TAB_VISTAS = { calendario:'calendarView', bloquear:'blockView', clientes:'clientsView', inventario:'inventoryView', balance:'balanceView', web:'webView', horario:'horarioView', nuevacita:'nuevaCitaView', fidelidad:'fidelidadView' };
 const TABBAR_DIRECTAS = ['calendario', 'hoy', 'nuevacita', 'balance'];
 
 function setTab(tab) {
   // Precios, servicios y textos de la web solo los cambia el administrador
-  if (['web','clientes','inventario'].indexOf(tab) >= 0 && !hasAdminRights(currentBarber)) tab = 'calendario';
+  if (['web','clientes','inventario','fidelidad'].indexOf(tab) >= 0 && !hasAdminRights(currentBarber)) tab = 'calendario';
   if (!TAB_TITULOS[tab]) tab = 'calendario';
   currentTab = tab;
   if (location.hash !== '#' + tab) history.replaceState(null, '', '#' + tab);
@@ -1003,9 +1061,10 @@ function setTab(tab) {
   else if (tab === 'clientes')   renderClientsView();
   else if (tab === 'inventario') renderInventoryView();
   else if (tab === 'balance')    renderBalanceView();
-  else if (tab === 'web')        webLoad();
+  else if (tab === 'web')        { webLoad(); if (window.NexoFidelidad) NexoFidelidad.accesoCargar(); }
   else if (tab === 'horario')    horarioLoad();
   else if (tab === 'nuevacita')  ncInit();
+  else if (tab === 'fidelidad')  { if (window.NexoFidelidad) NexoFidelidad.abrirPorcentajes(); }
   else                           renderTab();
   window.scrollTo(0, 0);
 }
@@ -1448,6 +1507,7 @@ function apptCardHtml(a) {
   return '<li class="row appt" id="appt-' + escHtml(a._key) + '">'
     + '<span class="appt__time">' + fmt12(a.time) + (mins ? '<small>' + duracionTxt(mins) + '</small>' : '') + '</span>'
     + '<span class="row__main"><span class="row__title row__title--strong">' + escHtml(a.nombre || '—') + '</span>' + seriesBadge(a)
+    + (window.NexoFidelidad ? NexoFidelidad.insignias(a) : '')
     + '<span class="row__subtitle">' + escHtml(a.service || '') + barbero + '</span></span>'
     + '<span class="appt__side">' + side + '</span></li>';
 }
@@ -1680,7 +1740,7 @@ function alertaPedir(opts) {
   acts.className = 'alert__actions' + (opts.fila ? ' alert__actions--row' : '');
   acts.innerHTML = '';
   const ok = document.createElement('button');
-  ok.type = 'button'; ok.className = 'btn btn--destructive' + (opts.fila ? '' : ' btn--block'); ok.textContent = opts.si;
+  ok.type = 'button'; ok.className = 'btn ' + (opts.normal ? 'btn--filled' : 'btn--destructive') + (opts.fila ? '' : ' btn--block'); ok.textContent = opts.si;
   ok.addEventListener('click', function() { alertaCerrar(); opts.alConfirmar(); });
   const no = document.createElement('button');
   no.type = 'button'; no.className = 'btn btn--gray' + (opts.fila ? '' : ' btn--block'); no.textContent = opts.no;
@@ -1711,6 +1771,8 @@ function openPayModal(key, marcarCompletada) {
   document.getElementById('payMonto').value = yaCobrado || '';
   document.getElementById('payEfectivo').onclick = function() { savePayment(key, 'efectivo', marcarCompletada); };
   document.getElementById('payTransferencia').onclick = function() { savePayment(key, 'transferencia', marcarCompletada); };
+  // Premios del cliente con cuenta: se canjean aquí, antes de completar (js/panel-fidelidad.js)
+  if (window.NexoFidelidad) NexoFidelidad.abrirPago(key, a, marcarCompletada);
   document.getElementById('payScrim').hidden = false;
   document.getElementById('payOverlay').hidden = false;
   document.getElementById('payEfectivo').focus();
@@ -1725,6 +1787,7 @@ function closePayModal() {
 function montoCobrado(a) {
   var v = Math.round(Number(document.getElementById('payMonto').value));
   if (v > 0) return v;
+  if (a && a.premio && a.premio.tipo === 'corteGratis') return 0;
   return a ? servicePrice(a.service, a.barber) : 0;
 }
 
