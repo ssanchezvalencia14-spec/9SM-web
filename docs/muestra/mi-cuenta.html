@@ -9,19 +9,29 @@
 <link rel="stylesheet" href="../../diseno/componentes.css">
 <style>
   .muestra { max-width: 420px; margin: 0 auto; padding: var(--space-5) var(--space-4); }
-  .tarjeta { background: var(--accent); color: var(--on-accent); border-radius: 20px; padding: var(--space-5); }
-  .sellos { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin: var(--space-4) 0; padding: 0; list-style: none; }
-  .sello { aspect-ratio: 1; border-radius: 50%; border: 1.5px dashed currentColor; display: grid; place-items: center; font-weight: 600; font-size: 15px; }
-  .sello--lleno { background: var(--on-accent); color: var(--accent); border-style: solid; }
-  .sello--premio:not(.sello--lleno) { border-style: solid; border-width: 2px; font-size: 11px; }
+  /* Tarjeta negra con borde plateado: siempre igual en modo claro y oscuro */
+  .tarjeta { --x: 30%; --y: 20%; --rx: 0deg; --ry: 0deg; --plata: linear-gradient(135deg, #f5f6f8 0%, #8d9199 22%, #e9ebee 45%, #6f737a 68%, #dfe2e6 100%);
+    position: relative; isolation: isolate; overflow: hidden; color: #f5f5f7; border: 2px solid transparent; border-radius: 20px; padding: var(--space-5);
+    background: linear-gradient(145deg, #1b1c1f, #050506 55%, #141518) padding-box, var(--plata) border-box;
+    box-shadow: 0 14px 34px rgba(0,0,0,.45); touch-action: pan-y;
+    transform: perspective(900px) rotateX(var(--rx)) rotateY(var(--ry)); transition: transform .25s ease-out; }
+  .tarjeta::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1; mix-blend-mode: screen;
+    background: radial-gradient(240px circle at var(--x) var(--y), rgba(255,255,255,.34), rgba(190,200,215,.10) 40%, transparent 70%),
+                linear-gradient(115deg, transparent calc(var(--x) - 18%), rgba(255,255,255,.13) var(--x), transparent calc(var(--x) + 18%)); }
   .tarjeta p { margin: 0; }
+  .tarjeta__nombre { letter-spacing: .08em; text-transform: uppercase; background: var(--plata); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .sellos { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin: var(--space-4) 0; padding: 0; list-style: none; }
+  .sello { aspect-ratio: 1; border-radius: 50%; border: 1.5px dashed #7d818a; color: #c9ccd2; display: grid; place-items: center; font-weight: 600; font-size: 15px; }
+  .sello--lleno { background: var(--plata); color: #0b0b0c; border: 0; box-shadow: inset 0 0 0 1px rgba(255,255,255,.55); }
+  .sello--premio:not(.sello--lleno) { border: 2px solid #e3e5e9; color: #fff; font-size: 11px; }
+  @media (prefers-reduced-motion: reduce) { .tarjeta { transform: none; transition: none; } }
 </style>
 </head>
 <body class="app app--grouped">
 <main class="muestra">
   <h1 class="t-large-title" style="margin:0 0 var(--space-5)">Hola, Camila</h1>
   <section class="tarjeta" aria-label="Tarjeta de fidelidad: 4 de 10 sellos">
-    <p class="t-headline">Tarjeta 9SM NEXO</p>
+    <p class="t-headline tarjeta__nombre">Tarjeta 9SM NEXO</p>
     <ol class="sellos">
       <li class="sello sello--lleno">✓</li><li class="sello sello--lleno">✓</li><li class="sello sello--lleno">✓</li><li class="sello sello--lleno">✓</li><li class="sello sello--premio">Premio</li>
       <li class="sello">6</li><li class="sello">7</li><li class="sello">8</li><li class="sello">9</li><li class="sello sello--premio">Premio</li>
@@ -39,5 +49,28 @@
   </ul>
   <button class="btn btn--filled btn--large btn--block" type="button" style="margin-top:var(--space-6)">Reservar cita</button>
 </main>
+<script>
+/* El brillo sigue el dedo o el cursor; sin tocarla, pasa despacio sola */
+(function () {
+  var t = document.querySelector('.tarjeta');
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var tocando = false;
+  function poner(x, y, inclinar) {
+    t.style.setProperty('--x', (x * 100).toFixed(1) + '%');
+    t.style.setProperty('--y', (y * 100).toFixed(1) + '%');
+    t.style.setProperty('--rx', ((0.5 - y) * inclinar).toFixed(2) + 'deg');
+    t.style.setProperty('--ry', ((x - 0.5) * inclinar).toFixed(2) + 'deg');
+  }
+  function mover(e) { var r = t.getBoundingClientRect(); tocando = true; poner((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height, 12); }
+  function soltar() { tocando = false; }
+  t.addEventListener('pointermove', mover);
+  t.addEventListener('pointerdown', mover);
+  ['pointerleave', 'pointerup', 'pointercancel'].forEach(function (n) { t.addEventListener(n, soltar); });
+  requestAnimationFrame(function paso(ms) {
+    if (!tocando) poner(0.5 + Math.sin(ms / 1600) * 0.55, 0.35, 0);
+    requestAnimationFrame(paso);
+  });
+})();
+</script>
 </body>
 </html>

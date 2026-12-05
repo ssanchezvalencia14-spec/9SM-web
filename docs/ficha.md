@@ -9,7 +9,7 @@ Estado: pendiente de `Ficha aprobada`. Pantalla de muestra: `docs/muestra/mi-cue
 | Usuarios y roles | Cliente (celular), barbero (panel), administrador (panel) |
 | Antes y después | Antes: reserva y busca por teléfono. Después: entra con Google (opcional), reserva con datos rellenados, activa avisos una vez y junta sellos |
 | Partes | Carga corta · entrada con Google · Mi cuenta (próximas, historial, tarjeta, premios, avisos) · sello al completar cita · sorteo en el servidor · canje en el panel · porcentajes editables por el administrador |
-| Diseño | Manda `diseno/` (Apple HIG, acento grafito, apariencia del sistema), aprobado el 19-11-2026 |
+| Diseño | Manda `diseno/` (Apple HIG, acento grafito, apariencia del sistema), aprobado el 19-11-2026. La tarjeta de fidelidad es negra, con borde plateado y brillo que sigue el dedo o el cursor, en modo claro y oscuro (quieto si el celular pide menos movimiento) |
 | Datos sensibles | Nombre, correo, WhatsApp, historial. Cada cliente lee solo lo suyo; sellos y premios solo los escribe el servidor |
 | Listo cuando | Los criterios de abajo se ven en pantalla |
 
@@ -32,9 +32,9 @@ Estado: pendiente de `Ficha aprobada`. Pantalla de muestra: `docs/muestra/mi-cue
 | Mascarilla | 25 % | 30 % |
 | Corte gratis | 5 % | 40 % |
 
-## Operación (propuesta, por confirmar)
+## Operación (confirmada el 2026-12-04)
 
-| Tema | Propuesta |
+| Tema | Decisión |
 |---|---|
 | Alta | El cliente entra con Google; los barberos siguen como hoy |
 | Recuperar acceso | Lo resuelve Google; no hay contraseña propia |

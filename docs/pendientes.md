@@ -2,7 +2,7 @@
 
 | id | Pendiente | Dueño | Estado |
 |---|---|---|---|
-| P01 | Confirmar operación (borrar cuenta, sellos a mano) y fecha límite | Persona de 9SM | abierto |
+| P01 | Hay fecha límite, falta el día. Operación ya confirmada | Persona de 9SM | abierto |
 | P02 | El repo está en una cuenta personal y es público; la skill pide la organización `invisual-ship-it` | Persona de 9SM | abierto |
 | P03 | La tabla `clients` permite escritura sin sesión (`database.rules.json`) | Orquestador | abierto |
 | P04 | Activar acceso con Google en Firebase y autorizar `9sm.site` | Persona de 9SM | antes de publicar |
