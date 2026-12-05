@@ -231,7 +231,9 @@
     lectura = l;
     var reloj = setTimeout(function () {
       if (completa(l)) return;
-      if (l.tarjeta !== undefined && l.premios !== undefined) seguirSinCitas(); else fallar(l);
+      // Las citas dejan de esperarse; si falta lo demás se avisa, y si llega tarde se pinta
+      if (l.citas === undefined) seguirSinCitas();
+      if (!completa(l)) fallar(l);
     }, ESPERA);
     var minuto = setInterval(pintar, 60000);   // un premio puede vencer con la hoja abierta
     l.cortar = function () {
@@ -255,7 +257,9 @@
         l[campo] = undefined;
         siFalla();
       });
-      l.cortes.push(function () { ref.off('value', alDato); });
+      var cortar = function () { ref.off('value', alDato); };
+      l.cortes.push(cortar);
+      return cortar;
     }
     // Las citas solo sirven para saber si se canceló la de un premio usado: sin ellas se muestra «Usado»
     function seguirSinCitas() {
@@ -268,7 +272,12 @@
       var roto = function () { clearTimeout(reloj); fallar(l); };
       escuchar(db.ref('cuentas/' + uid + '/tarjeta'), 'tarjeta', roto);
       escuchar(db.ref('cuentas/' + uid + '/premios'), 'premios', roto);
-      escuchar(db.ref('bookings').orderByChild('uid').equalTo(uid), 'citas', seguirSinCitas);
+      var cortarCitas;
+      l.pedirCitas = function () {   // también al reabrir, si antes no se pudieron leer
+        if (cortarCitas) cortarCitas();
+        cortarCitas = escuchar(db.ref('bookings').orderByChild('uid').equalTo(uid), 'citas', seguirSinCitas);
+      };
+      l.pedirCitas();
       var horaServidor = db.ref('.info/serverTimeOffset');
       var alDesfase = horaServidor.on('value', function (s) {
         if (lectura !== l) return;
@@ -286,8 +295,11 @@
   document.addEventListener('nexo:cuenta-abierta', function (e) {
     var uid = e.detail && e.detail.uid, usuario = S.usuario();
     if (!uid || !usuario || usuario.uid !== uid || !$('cuentaTarjeta') || !$('cuentaPremios')) return;
-    // Si ya se está leyendo y está bien, solo se pone al día; si algo falló, se empieza otra vez
-    if (lectura && lectura.uid === uid && completa(lectura) && !lectura.sinCitas && $('cuentaTarjeta').querySelector('.fid-tarjeta')) return pintar();
+    // Si ya se está leyendo y está bien, solo se pone al día; si falló, se empieza otra vez
+    if (lectura && lectura.uid === uid && completa(lectura) && $('cuentaTarjeta').querySelector('.fid-tarjeta')) {
+      if (lectura.sinCitas) lectura.pedirCitas();
+      return pintar();
+    }
     dejar();
     leer(uid);
   });

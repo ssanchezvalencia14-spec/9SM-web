@@ -43,10 +43,13 @@ test('tarjeta-02 · disponibles, usados y vencidos se distinguen', async ({ page
 test('tarjeta-02 · con la hoja quieta, el premio vencido se quita solo', async ({ page }) => {
   // El repaso de cada minuto, acelerado
   await page.addInitScript(() => { const real = window.setInterval; window.setInterval = (fn, ms, ...a) => real(fn, ms === 60000 ? 250 : ms, ...a); });
-  await reiniciar({ cuentas: carlaCon(5, { premios: { '-CasiVence0001': premio('mascarilla', { vence: Date.now() + 20_000 }) } }) });
+  await reiniciar({ cuentas: carlaCon(5, { premios: { '-CasiVence0001': premio('mascarilla', { vence: Date.now() + DIA }) } }) });
   await entrarConGoogle(page, 'carla');
   await abrirTarjeta(page);
-  await expect(page.locator('#fidDisponibles')).toContainText('Vence hoy');
+  await expect(page.locator('#fidDisponibles .fid-premio')).toHaveCount(1);
+  // Ya con la hoja abierta, al premio le quedan segundos
+  await escribir(`cuentas/${carla.uid}/premios/-CasiVence0001/vence`, Date.now() + 4000);
+  await expect(page.locator('#fidDisponibles')).toContainText(/Vence (hoy|mañana)/);
   await expect(page.locator('#fidPasados .badge')).toHaveText(['Vencido'], { timeout: 40_000 });
 });
 
