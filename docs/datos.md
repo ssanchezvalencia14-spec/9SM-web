@@ -20,7 +20,7 @@ Antes, cualquier sesión (`auth != null`) tenía los permisos de un barbero. Aho
 | Momento | Qué hacer |
 |---|---|
 | Fase 5, antes de aplicar las reglas nuevas | `node herramientas/personal.mjs --real` (muestra el plan) y luego `--real --aplicar`, con `FIREBASE_SERVICE_ACCOUNT` en el entorno. Sin esto el panel se queda sin datos |
-| Nuevo barbero | Como hoy: crear su cuenta de correo y clave en Firebase y ponerlo en la configuración desde el panel; después correr la herramienta de nuevo (o agregar `personal/{uid}` en la consola). Hasta entonces su panel no ve citas ni le llegan avisos |
+| Nuevo barbero | Crear su cuenta de correo y clave en Firebase, ponerlo con su correo en Personalizar web › Barberos y guardar; después, en Personalizar web › Acceso al panel, «Dar acceso» (lo hace `api/fidelidad` › `personal`, siempre como barbero). También sirve correr la herramienta o agregar `personal/{uid}` en la consola. Hasta entonces su panel no ve citas ni le llegan avisos |
 | Quitar a un barbero o cambiar quién es administrador | Borrar o editar `personal/{uid}` en la consola (la herramienta no borra). Quitarlo de la configuración del panel no le quita el acceso |
 
 ## Árbol
@@ -52,8 +52,8 @@ Campos de hoy: `date` (AAAA-MM-DD, Colombia), `time` (HH:MM), `mins`, `barber`, 
 | Campo nuevo | Tipo | Quién lo escribe | Para qué |
 |---|---|---|---|
 | `uid` | texto | La web al reservar con sesión de Google. Las reglas exigen que sea el `uid` de quien reserva | Liga la cita a la cuenta. Solo estas citas cuentan para sellos (ficha: «Qué cuenta») |
-| `premio` | `{ id, tipo }` | `api/fidelidad` al canjear | Premio usado en esta cita. Una cita usa como mucho uno. Ni sin sesión ni con Google se puede crear una cita que ya lo traiga |
-| `sello` | reservado | Nadie todavía | Las reglas impiden que un cliente lo cree; la verdad está en `cuentas/{uid}/sellos` |
+| `premio` | `{ id, tipo }` | `api/fidelidad` al canjear (solo con la cita `pending`) | Premio usado en esta cita. Una cita usa como mucho uno. Ni sin sesión ni con Google se puede crear una cita que ya lo traiga |
+| `sello` | `{ numero, ciclo, ts }` o `{ sinSello: 'corteGratis', ts }` | `api/fidelidad` al sellar | Marca para el panel: muestra «Sello n/10» y sabe qué citas completadas siguen sin sello. Las reglas impiden que un cliente lo cree; la verdad está en `cuentas/{uid}/sellos` |
 
 Quién lee: barbero y administrador, todo. Cliente: solo con la consulta `orderByChild('uid').equalTo(suUid)` (REST: `bookings.json?orderBy="uid"&equalTo="<uid>"&auth=<idToken>`). Hay índice en `uid`.
 
@@ -100,7 +100,7 @@ Solo lo escribe el propio cliente con sesión de Google. Si falta `perfil`, la c
 | `canjeadoEn`, `canjeadoPor`, `citaCanje` | ms, id de barbero, clave | al canjear |
 | `tabla` | objeto | porcentajes con los que se sorteó (para que el resultado no cambie ni se discuta) |
 
-El sorteo se hace una sola vez en el servidor y se guarda: recargar no cambia el premio. Se canjea una sola vez (transacción `disponible` → `canjeado`). Uno por cita y no se acumulan: una cita lleva como mucho un premio.
+El id del premio es la clave de la cita que dio el sello. El sorteo se hace una sola vez en el servidor y se guarda: recargar no cambia el premio. Se canjea una sola vez (transacción `disponible` → `canjeado`). Uno por cita y no se acumulan: una cita lleva como mucho un premio.
 
 ### `avisos/{id}` (lo escribe el servidor; el cliente marca leído)
 

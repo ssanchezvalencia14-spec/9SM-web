@@ -34,16 +34,19 @@ El perfil se guarda por `PUT /api/cuenta`. Las reglas también dejan al dueño e
 
 ## `api/fidelidad` (tarea 3)
 
-Todo por `POST { accion, ... }`. `porcentajes` lo puede leer cualquiera con sesión; lo demás es solo del personal (`401` sin sesión, `403` si no es barbero o administrador).
+Todo por `POST { accion, ... }`. `porcentajes` lo puede leer cualquiera con sesión; lo demás es solo del personal (`401` sin sesión, `403` si no es barbero o administrador). Otros errores comunes: `405` si no es `POST`, `400` con acción desconocida o sin `clave`.
 
 | `accion` | Entrada | Salida | Errores |
 |---|---|---|---|
-| `sellar` | `{ clave }` (cita) | `{ ok: true, sello: { numero, ciclo }, premio: { id, tipo, vence } \| null }`. Sin `uid` en la cita: `{ ok: true, sinCuenta: true }`. Pagada con corte gratis: `{ ok: true, sinSello: 'corteGratis' }`. Ya sellada: `{ ok: true, yaEstaba: true, sello }` | `404` cita, `409` cita no completada (`status` distinto de `done`) |
-| `premios` | `{ clave }` (cita que se está atendiendo) | `{ ok: true, cliente: { nombre }, premios: [{ id, tipo, vence }] }` con los premios `disponible` y sin vencer de la cuenta de la cita. Sin cuenta: `premios: []` | `404` |
-| `canjear` | `{ clave, premio }` | `{ ok: true, premio: { id, tipo } }`. Transacción: `disponible` → `canjeado` (`canjeadoEn`, `canjeadoPor`, `citaCanje`) y `bookings/{clave}/premio` | `404`, `409` ya canjeado, vencido, de otra cuenta, o la cita ya tiene premio |
+| `sellar` | `{ clave }` (cita) | `{ ok: true, sello: { numero, ciclo }, premio: { id, tipo, vence } \| null }`. Sin `uid` en la cita: `{ ok: true, sinCuenta: true }`. Pagada con corte gratis: `{ ok: true, sinSello: 'corteGratis' }`. Ya sellada: `{ ok: true, yaEstaba: true, sello, premio }`. El `id` del premio es la clave de la cita que lo dio. Deja `bookings/{clave}/sello` | `404` cita, `409` cita no completada (`status` distinto de `done`) |
+| `premios` | `{ clave }` (cita que se está atendiendo) | `{ ok: true, cliente: { nombre }, premios: [{ id, tipo, vence }], premioCita }` con los premios `disponible` y sin vencer de la cuenta de la cita (los vencidos pasan a `vencido`); `premioCita`: el premio ya puesto en esa cita o `null`. Sin cuenta: `premios: []` | `404` |
+| `canjear` | `{ clave, premio }` | `{ ok: true, premio: { id, tipo } }`. Solo en una cita `pending` (el premio se usa antes de completar). Primero pone `bookings/{clave}/premio` (transacción: pendiente y sin otro premio) y luego `disponible` → `canjeado` (`canjeadoEn`, `canjeadoPor`, `citaCanje`); si lo segundo falla, deshace lo primero. Repetir el mismo canje en la misma cita responde igual | `404` cita, premio o cita sin cuenta (un premio de otra cuenta no se encuentra: `404`), `409` ya canjeado, vencido, cita no pendiente o con otro premio |
 | `porcentajes` | `{ config }` para guardar (solo administrador); sin `config`, solo lee | `{ ok: true, config }` | `400 { error }` con el texto de `errorPorcentajes()`, `403` si no es administrador |
+| `personal` (P08) | Solo administrador. Sin `dar`: lista. `{ dar: id }`: da acceso a ese barbero de `siteConfig/config/barbers` | Lista: `{ ok: true, barberos: [{ id, nombre, correo, estado, creada }] }`, `estado`: `activo`, `sinAcceso`, `sinCuenta`, `noValida` (no es de correo y clave, o es de Google). `dar`: `{ ok: true, barbero }` y escribe `personal/{uid}` con `admin: false` (o el que ya tenía) | `403` si no es administrador, `404` barbero no está o sin correo, `409` sin cuenta o cuenta no válida |
 
-Reglas de negocio: un sello por cita atendida con cuenta; sorteo en el sello 5 y en el 10 con la tabla vigente, guardada en el premio; al 10 la tarjeta vuelve a 0 y sube `ciclo`; el premio vence a los `venceDias`; un premio por cita. Cada sello y cada premio dejan un aviso con `c.avisarCuenta`.
+Reglas de negocio: un sello por cita atendida con cuenta; sorteo en el sello 5 y en el 10 con la tabla vigente, guardada en el premio; al 10 la tarjeta vuelve a 0 y sube `ciclo`; el premio vence a los `venceDias`; un premio por cita. Cada sello y cada premio dejan un aviso con `c.avisarCuenta` (solo la primera vez).
+
+Idempotencia: el sello, la tarjeta y el premio se escriben en una sola transacción sobre `cuentas/{uid}`; si la cita ya tiene sello no se toca nada. Dentro de una misma instancia, dos pedidos a la vez de la misma cita comparten el resultado.
 
 ## `api/suscribir` (tarea 5 la amplía)
 
@@ -91,7 +94,8 @@ Todos empiezan con `hidden`: así la web se ve igual mientras estén vacíos. Qu
 | Pieza | Contrato |
 |---|---|
 | `js/panel-fidelidad.js` | Archivo de la tarea 3, ya cargado al final del panel |
-| Evento `nexo:cita-completada` | El panel lo lanza al guardar el pago de una cita que se completa. `detail: { clave, cita }`. La tarea 3 llama ahí a `sellar`. Otros caminos que completen una cita (si los hay) los revisa la tarea 3 |
+| Evento `nexo:cita-completada` | El panel lo lanza al guardar el pago de una cita que se completa. `detail: { clave, cita }`. La tarea 3 llama ahí a `sellar`. Además, cada vez que llegan las citas, el panel pide `sellar` para las completadas con `uid` de los últimos 30 días que siguen sin `sello` (sin red al completar, otro equipo con un panel viejo) |
+| `window.NexoFidelidad` | Lo deja `js/panel-fidelidad.js`: `abrirPago(clave, cita, completar)` (premios en la hoja de pago, `#payPremios`), `alCargarCitas(citas)`, `insignias(cita)` (sello y premio en la fila), `abrirPorcentajes()` (pestaña Fidelidad, `#fidelidadView`), `accesoCargar()` (Personalizar web › Acceso al panel, `#accesoLista`) |
 | Administrador | El panel decide qué mostrar con `siteConfig/config/barbers` y `BARBER_MAP`; el servidor decide con `personal/{uid}/admin` (`c.personal`). La pantalla de porcentajes se muestra a quien el panel trate como administrador, y el servidor responde `403` si no lo es en `personal/` |
 
 ## Archivos por tarea
