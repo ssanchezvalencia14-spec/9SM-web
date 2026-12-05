@@ -4,3 +4,4 @@ playwright.config.mjs
 AGENTS.md
 test-results/
 playwright-report/
+*-debug.log

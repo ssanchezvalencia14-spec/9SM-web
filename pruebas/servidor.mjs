@@ -55,7 +55,8 @@ function estatico(url, res) {
   let rel = decodeURIComponent(url.pathname);
   if (rel === '/') rel = '/index.html';
   const archivo = path.join(RAIZ, rel);
-  const privado = /^\/(api|pruebas|node_modules|\.)/.test(rel);
+  // Se mira la ruta ya resuelta: así no sirven ni «//pruebas» ni «/API»
+  const privado = /^(api|pruebas|node_modules|\.)/i.test(path.relative(RAIZ, archivo));
   if (privado || !archivo.startsWith(RAIZ + path.sep) || !fs.existsSync(archivo) || !fs.statSync(archivo).isFile()) { res.writeHead(404); return res.end('No existe'); }
   const ext = path.extname(archivo).toLowerCase();
   const html = ext === '.html' ? paraPruebas(fs.readFileSync(archivo, 'utf8'), rel) : null;
