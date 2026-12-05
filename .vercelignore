@@ -1,0 +1,7 @@
+pruebas/
+diseno/
+firebase.json
+playwright.config.mjs
+AGENTS.md
+test-results/
+playwright-report/

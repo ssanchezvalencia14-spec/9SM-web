@@ -13,6 +13,10 @@ const DB_URL = 'https://sm-72741-default-rtdb.firebaseio.com';
 
 function app() {
   if (admin.apps.length) return admin.app();
+  // Pruebas locales: el emulador no usa credenciales y nunca toca la base real
+  if (process.env.FIREBASE_DATABASE_EMULATOR_HOST) {
+    return admin.initializeApp({ projectId: 'demo-9sm', databaseURL: 'https://demo-9sm-default-rtdb.firebaseio.com' });
+  }
   let raw = process.env.FIREBASE_SERVICE_ACCOUNT || '';
   if (raw && !raw.trim().startsWith('{')) raw = Buffer.from(raw, 'base64').toString('utf8');
   if (!raw) throw new Error('Falta FIREBASE_SERVICE_ACCOUNT');
