@@ -53,7 +53,7 @@
     /* Lema letra por letra */
     .carga__lema { display: flex; gap: 0.02em; color: #fff; font-weight: 500; font-size: clamp(11px, 1.4vw, 14px); letter-spacing: 0.5em; text-transform: uppercase; padding-left: 0.5em; }
     .carga__lema span { opacity: 0; transform: translateY(10px); filter: blur(6px); }
-    .fase-logo .carga__lema span { animation: carga-letra 0.3s cubic-bezier(.2,.8,.2,1) forwards; animation-delay: calc(0.15s + var(--i) * 0.01s); }
+    .fase-logo .carga__lema span { animation: carga-letra 0.28s cubic-bezier(.2,.8,.2,1) forwards; animation-delay: calc(0.08s + var(--i) * 0.008s); }
     @keyframes carga-letra { 60% { opacity: 1; filter: blur(0); } 100% { opacity: 0.75; transform: none; filter: blur(0); } }
 
     /* Ondas de choque */
@@ -217,7 +217,6 @@ try { if (sessionStorage.getItem('9sm_carga')) document.documentElement.classLis
      Con «menos movimiento» solo hay logo quieto y un fundido, 1 s en total. */
   var el = document.getElementById('carga');
   if (document.documentElement.classList.contains('carga-vista')) { el.remove(); return; }
-  try { sessionStorage.setItem('9sm_carga', '1'); } catch (e) {}
   var mundo = document.getElementById('mundo'),
       cv = document.getElementById('lienzo'), ctx = cv.getContext('2d'), flash = document.getElementById('flash');
   document.body.classList.add('cargando');
@@ -230,6 +229,8 @@ try { if (sessionStorage.getItem('9sm_carga')) document.documentElement.classLis
     else lista();
   }, 7000);
   function salir(dura) {
+    // Se anota al irse: si recargan mientras espera una página lenta, vuelve a cubrirla
+    try { sessionStorage.setItem('9sm_carga', '1'); } catch (e) {}
     el.classList.add('fase-salida'); document.body.classList.remove('cargando');
     setTimeout(function () { el.remove(); removeEventListener('resize', medir); }, dura);
   }

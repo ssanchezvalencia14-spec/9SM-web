@@ -43,7 +43,7 @@ for (const [nombre, viewport] of [['celular', null], ['PC', { width: 1440, heigh
     await expect(carga(page)).toHaveCount(0, { timeout: 15_000 });
 
     const m = await marcas(page);
-    // 2 s desde que aparece; si la página tarda en cargar, 1,05 s desde que termina
+    // 2 s desde que aparece; si la página tarda en cargar, unos 1,3 s desde que termina
     const previsto = Math.max(2000, m.load - m.aparece + 1300);
     expect(m.fuera - m.aparece).toBeGreaterThan(1500);
     expect(m.fuera - m.aparece).toBeLessThan(previsto + 600);
@@ -74,6 +74,11 @@ test('carga-01 · si la página no ha cargado, la tormenta espera', async ({ pag
   await expect(carga(page)).toBeVisible();
   await expect(carga(page)).not.toHaveClass(/fase-/);
   soltar();
+  // El logo llega a verse de verdad: imagen cargada y opaca antes de la salida
+  await page.waitForFunction(() => {
+    const el = document.querySelector('#carga.fase-logo:not(.fase-salida)');
+    return el && el.querySelector('.carga__logo img').naturalWidth > 0 && Number(getComputedStyle(el.querySelector('.carga__logo')).opacity) > 0.9;
+  }, null, { polling: 'raf', timeout: 5000 });
   await expect(carga(page)).toHaveCount(0, { timeout: 5000 });
   const m = await marcas(page);
   expect(m.salida - m.logo).toBeGreaterThan(500);
@@ -84,35 +89,49 @@ test('carga-01 · un recurso colgado no la deja para siempre', async ({ page }) 
   const soltar = await retener(page);
   await page.goto('/', { waitUntil: 'commit' });
   await expect(carga(page)).toBeVisible();
-  await expect(carga(page)).toHaveCount(0, { timeout: 12_000 });
+  await page.waitForTimeout(5500);
+  await expect(carga(page)).toBeVisible();
+  await expect(carga(page)).toHaveCount(0, { timeout: 7000 });
   soltar();
 });
 
-test('carga-01 · con «menos movimiento» el logo está quieto y se va en 1 s', async ({ page }) => {
+test('carga-01 · si recargan mientras espera, vuelve a cubrir la página', async ({ page }) => {
+  const soltar = await retener(page);
+  await page.goto('/', { waitUntil: 'commit' });
+  await expect(carga(page)).toBeVisible();
+  await page.waitForTimeout(1500);
+  await page.reload({ waitUntil: 'commit' });
+  await expect(carga(page)).toBeVisible();
+  soltar();
+  await expect(carga(page)).toHaveCount(0, { timeout: 8000 });
+});
+
+test('carga-01 · con «menos movimiento» el logo está quieto y no destapa la página a medio cargar', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await cronometrar(page);
+  const soltar = await retener(page);
   await page.goto('/', { waitUntil: 'commit' });
   await expect(carga(page)).toHaveClass(/fase-logo/);
+  await page.waitForTimeout(2000);
+  await expect(carga(page)).toBeVisible();
+  await expect(carga(page)).not.toHaveClass(/fase-salida/);
   const quieto = await page.evaluate(() => ({
     lienzo: getComputedStyle(document.getElementById('lienzo')).display,
     animaciones: document.getElementById('carga').getAnimations({ subtree: true }).length,
     logo: getComputedStyle(document.querySelector('.carga__logo')).opacity,
   }));
   expect(quieto).toEqual({ lienzo: 'none', animaciones: 0, logo: '1' });
-  await expect(carga(page)).toHaveCount(0, { timeout: 15_000 });
-  const m = await marcas(page);
-  expect(m.fuera - m.aparece).toBeLessThan(Math.max(1000, m.load - m.aparece + 300) + 600);
-});
-
-test('carga-01 · con «menos movimiento» tampoco destapa la página a medio cargar', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  const soltar = await retener(page);
-  await page.goto('/', { waitUntil: 'commit' });
-  await page.waitForTimeout(2500);
-  await expect(carga(page)).toBeVisible();
-  await expect(carga(page)).not.toHaveClass(/fase-salida/);
   soltar();
   await expect(carga(page)).toHaveCount(0, { timeout: 5000 });
+});
+
+test('carga-01 · con «menos movimiento» se va en 1 s', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await cronometrar(page);
+  await page.goto('/', { waitUntil: 'commit' });
+  // Se espera la marca: justo al abrir, «no hay carga» también sería cierto
+  await page.waitForFunction(() => window.__carga?.fuera, null, { timeout: 15_000 });
+  const m = await marcas(page);
+  expect(m.fuera - m.aparece).toBeLessThan(Math.max(1000, m.load - m.aparece + 300) + 600);
 });
 
 test('carga-01 · sin almacenamiento del navegador la página abre igual', async ({ page }) => {
