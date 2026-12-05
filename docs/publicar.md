@@ -6,7 +6,6 @@ Borrador. Nada de este archivo está ensayado todavía. Nada se ejecuta sin `Pub
 
 | Paso | Quién | Estado |
 |---|---|---|
-| Activar Google en Firebase Authentication y autorizar `9sm.site` (P04) | Persona de 9SM | pendiente |
 | Revisión de seguridad: permisos por rol, secretos, entradas de usuario, datos sensibles (P11) | Orquestador | pendiente |
 | Comprobar en Vercel que existen `FIREBASE_SERVICE_ACCOUNT`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` y `CRON_SECRET` en producción, y `CRON_SECRET` en los secretos de GitHub (sin ver valores) | Orquestador, con permiso | pendiente |
 | Pendientes en cero o aceptados por escrito | Orquestador y persona | pendiente |
@@ -20,7 +19,8 @@ Borrador. Nada de este archivo está ensayado todavía. Nada se ejecuta sin `Pub
 2. `node herramientas/personal.mjs --real`: revisar cada fila y la fecha en que se creó la cuenta.
 3. `node herramientas/personal.mjs --real --aplicar`. `FIREBASE_SERVICE_ACCOUNT` va en el entorno, nunca en un archivo ni en el chat.
 4. Aplicar `database.rules.json` en Firebase.
-5. Probar en producción desde un celular real (P16) y registrar en `docs/pruebas/registro.md`.
+5. Activar Google (P04), solo ahora: antes de las reglas nuevas, cualquier cuenta de Google tendría permisos de barbero. La persona, en la consola de Firebase, proyecto `sm-72741`: Authentication, Sign-in method, proveedor Google, activar, elegir correo de soporte y guardar; Authentication, Settings, Authorized domains, agregar `9sm.site`.
+6. Probar en producción desde un celular real (P16) y registrar en `docs/pruebas/registro.md`.
 
 ## Volver atrás
 
