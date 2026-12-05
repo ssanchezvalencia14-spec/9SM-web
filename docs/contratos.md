@@ -54,14 +54,15 @@ Idempotencia: el sello, la tarjeta y el premio se escriben en una sola transacci
 |---|---|---|
 | `cliente` (hoy) | `{ sub, claves }` | `{ ok: true, citas: n }` |
 | `barbero` (hoy; endurecido en la tarea 0) | `{ sub, idToken }` | `{ ok: true, barbero: id }`; `403` si su `uid` no está en `personal/` |
-| `cuenta` (tarea 5) | `{ sub }` con `Authorization` de Google | `{ ok: true }`. Guarda en `pushSubs/cuentas/{uid}/{idSub}` y pone `cuentas/{uid}/estado/avisosActivos`. `401`/`403` como `api/cuenta` |
+| `cuenta` (tarea 5) | `{ sub }` con `Authorization` de Google | `{ ok: true }`. Guarda en `pushSubs/cuentas/{uid}/{idSub}` y pone `cuentas/{uid}/estado/avisosActivos`. Ese celular sale de las demás cuentas (recibe los de una sola). `401`/`403` como `api/cuenta`; también `401` si la cuenta ya se borró |
+| `cuenta` con `quitar` (tarea 5) | `{ sub, uid, quitar: true, apagar? }`, sin sesión: vale tener la suscripción completa | `{ ok: true }` siempre. Quita ese celular de la cuenta y de las citas de esa cuenta; no toca citas sin cuenta ni el panel; no crea nada. Con `apagar` y la sesión de esa cuenta, si no queda ningún celular borra `estado/avisosActivos`. `400` con `uid` no válido |
 
 ## `api/recordatorios` y `api/avisar` (tarea 5)
 
 | Función | Cambio |
 |---|---|
-| `recordatorios` | Además de `pushSubs/citas/{clave}`, manda a `pushSubs/cuentas/{uid}` si la cita tiene `uid`, sin repetir un mismo celular. Una vez al día manda «ya toca corte» a las cuentas con avisos activos cuya `estado/ultimaReserva` tiene 21 días o más y sin citas pendientes; marca `estado/yaTocaEnviado`. Mismo `Authorization: Bearer CRON_SECRET` y misma salida `{ ok, enviados }` |
-| `avisar` | En `nueva`, si la cita tiene `uid`, actualiza `cuentas/{uid}/estado/ultimaReserva`. En `cancelada`, avisa también a la cuenta |
+| `recordatorios` | Además de `pushSubs/citas/{clave}`, manda a `pushSubs/cuentas/{uid}` si la cita tiene `uid`, sin repetir un mismo celular, y deja el aviso (`recordatorio`) en Mi cuenta. Entre las 10 a. m. y las 7 p. m. (Colombia) manda «ya toca corte» a las cuentas con avisos activos cuya `estado/ultimaReserva` tiene 21 días o más, sin citas pendientes por venir ni citas sin cancelar en esos 21 días; marca `estado/yaTocaEnviado` y sale una sola vez por temporada sin reservar. Si la cuenta ya no existe no se escribe nada. Mismo `Authorization: Bearer CRON_SECRET` y misma salida `{ ok, enviados }` |
+| `avisar` | En `nueva`, si la cita tiene `uid`, actualiza `cuentas/{uid}/estado/ultimaReserva`. En `cancelada`, avisa también a la cuenta (celulares sin repetir y aviso `cancelada` en Mi cuenta). Las piezas comunes de avisos están en `api/_avisos.js` |
 
 ## Web (`index.html` y su copia)
 
@@ -106,6 +107,6 @@ Todos empiezan con `hidden`: así la web se ve igual mientras estén vacíos. Qu
 | 2 Mi cuenta | 1 | `js/cuenta.js`, `css/cuenta.css`, `api/cuenta.js` |
 | 3 Fidelidad y panel | 1 | `api/fidelidad.js`, `panel-barbero.html`, `js/panel-fidelidad.js` |
 | 4 Tarjeta | 2 | `js/fidelidad.js`, `css/fidelidad.css` |
-| 5 Avisos | 2 | `js/avisos.js`, `css/avisos.css`, `api/suscribir.js`, `api/recordatorios.js`, `api/avisar.js` |
+| 5 Avisos | 2 | `js/avisos.js`, `css/avisos.css`, `api/suscribir.js`, `api/recordatorios.js`, `api/avisar.js`, `api/_avisos.js` |
 
 Zona común de todas: `docs/` (salvo `tablero.md`, `pendientes.md` y `bitacora-skill.md`) y `pruebas/`. Para no chocar en la misma ola, cada tarea agrega archivos propios (`pruebas/e2e/<id>.spec.mjs` y, si necesita datos o ayudas nuevas, `pruebas/datos-<tarea>.mjs`) y no edita los compartidos (`pruebas/datos.mjs`, `pruebas/e2e/base.mjs`, `pruebas/entorno.mjs`); si hace falta, lo anota en su PR. `api/_comun.js` y `api/_modelo.js` son de la base común: si una tarea necesita cambiarlos, lo anota en su PR.

@@ -30,10 +30,9 @@ test('cuenta-02 · cada cliente ve solo lo suyo', async ({ page, request }) => {
   await expect(page.locator('#cuentaHistorial')).toContainText('Atendida');
   await expect(page.locator('#cuentaHistorial')).toContainText('Cancelada');
   await expect(hoja(page)).not.toContainText(/NICO|ANON|Ana Prueba/);
-  // Punto de montaje de la tarea 5: existe, vacío y escondido (la tarjeta y los premios: tarjeta-NN)
-  for (const id of ['#cuentaAvisos']) {
-    await expect(page.locator('#cuentaHoja ' + id)).toBeHidden();
-    await expect(page.locator(id)).toBeEmpty();
+  // Puntos de montaje de las tareas 4 y 5: los dos se pintan (el detalle: tarjeta-NN y avisos-NN)
+  for (const id of ['#cuentaTarjeta', '#cuentaPremios', '#cuentaAvisos']) {
+    await expect(page.locator('#cuentaHoja ' + id)).toBeVisible();
   }
   expect(await page.evaluate(() => window.__abiertas)).toEqual([carla.uid]);
 
