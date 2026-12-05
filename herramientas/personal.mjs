@@ -10,6 +10,10 @@
  *   node herramientas/personal.mjs --real          base real, solo muestra el plan
  *   node herramientas/personal.mjs --real --aplicar
  *
+ * Antes de --aplicar, confirma cada fila: si alguien registró el correo de un
+ * barbero antes que la barbería, la fecha de creación no cuadra; esa fila se
+ * quita en la consola de Firebase Auth y se vuelve a correr.
+ *
  * Con --real necesita FIREBASE_SERVICE_ACCOUNT en el entorno (nunca en un
  * archivo del repo) y es un paso de la fase 5: se corre ANTES de aplicar las
  * reglas nuevas, o el panel se queda sin datos.
@@ -46,20 +50,24 @@ export async function planPersonal() {
     if (!porCorreo.has(k)) porCorreo.set(k, r);
     else if (porCorreo.get(k).admin !== true && porCorreo.get(k).admin !== false) porCorreo.get(k).admin = r.admin;
   }
-  const plan = {}, notas = [];
+  const plan = {}, notas = [], creadas = {};
   for (const [correo, b] of porCorreo) {
     let u;
     try { u = await c.admin.auth(c.db().app).getUserByEmail(correo); } catch { notas.push(`${correo}: sin cuenta en Firebase Auth (se omite)`); continue; }
     if (!u.providerData.some((p) => p.providerId === 'password')) { notas.push(`${correo}: no entra con correo y clave (se omite)`); continue; }
     plan[u.uid] = { id: b.id, correo, admin: b.admin === true };
+    creadas[u.uid] = u.metadata && u.metadata.creationTime;
   }
-  return { plan, notas };
+  return { plan, notas, creadas };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const { plan, notas } = await planPersonal();
+  if (!real) {
+    try { await fetch(`http://127.0.0.1:${PUERTOS.base}/.json?ns=x`); } catch { console.error('No responde la base de pruebas: enciende «npm run emuladores»'); process.exit(1); }
+  }
+  const { plan, notas, creadas } = await planPersonal();
   console.log(`Base: ${real ? 'REAL' : 'de pruebas'}`);
-  for (const [uid, p] of Object.entries(plan)) console.log(`  ${p.correo} → ${p.id}${p.admin ? ' (administrador)' : ''}  uid ${uid}`);
+  for (const [uid, p] of Object.entries(plan)) console.log(`  ${p.correo} → ${p.id}${p.admin ? ' (administrador)' : ''}  uid ${uid}  cuenta creada ${creadas[uid] || '?'}`);
   for (const n of notas) console.log('  ' + n);
   if (!aplicar) { console.log('Solo el plan. Agrega --aplicar para escribirlo.'); process.exit(0); }
   await c.db().ref('personal').update(plan);

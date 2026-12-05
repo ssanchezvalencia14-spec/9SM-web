@@ -51,7 +51,7 @@ La base de pruebas nunca es la real: el servidor local reescribe el HTML al serv
 
 1. En Vercel, Deployments, elegir la vista previa del commit de `main` que se quiere publicar (o la de la PR) y usar «Promote to Production». Vercel la reconstruye con las variables de producción.
 2. O, desde una copia de `main` enlazada al proyecto con la CLI de Vercel: `vercel deploy --prod`.
-3. Antes de aplicar las reglas nuevas, llenar la lista del personal: `node herramientas/personal.mjs --real` (muestra el plan) y `--real --aplicar`, con `FIREBASE_SERVICE_ACCOUNT` en el entorno (nunca en un archivo). Sin esa lista los barberos no ven nada en el panel.
+3. Antes de aplicar las reglas nuevas, llenar la lista del personal: `node herramientas/personal.mjs --real` (muestra el plan con la fecha en que se creó cada cuenta: confirma que cada una es del barbero antes de seguir) y `--real --aplicar`, con `FIREBASE_SERVICE_ACCOUNT` en el entorno (nunca en un archivo). Sin esa lista los barberos no ven nada en el panel.
 4. Aplicar `database.rules.json` en Firebase y probar en producción (panel con un barbero y web con y sin cuenta).
 
 Para volver a la publicación automática, quitar el bloque `git` de `vercel.json`.

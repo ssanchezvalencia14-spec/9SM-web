@@ -20,8 +20,8 @@ Antes, cualquier sesión (`auth != null`) tenía los permisos de un barbero. Aho
 | Momento | Qué hacer |
 |---|---|
 | Fase 5, antes de aplicar las reglas nuevas | `node herramientas/personal.mjs --real` (muestra el plan) y luego `--real --aplicar`, con `FIREBASE_SERVICE_ACCOUNT` en el entorno. Sin esto el panel se queda sin datos |
-| Nuevo barbero | Como hoy: crear su cuenta de correo y clave en Firebase y ponerlo en la configuración desde el panel; después correr la herramienta de nuevo (o agregar `personal/{uid}` en la consola) |
-| Quitar a un barbero o cambiar quién es administrador | Borrar o editar `personal/{uid}` en la consola (la herramienta no borra) |
+| Nuevo barbero | Como hoy: crear su cuenta de correo y clave en Firebase y ponerlo en la configuración desde el panel; después correr la herramienta de nuevo (o agregar `personal/{uid}` en la consola). Hasta entonces su panel no ve citas ni le llegan avisos |
+| Quitar a un barbero o cambiar quién es administrador | Borrar o editar `personal/{uid}` en la consola (la herramienta no borra). Quitarlo de la configuración del panel no le quita el acceso |
 
 ## Árbol
 
