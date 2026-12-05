@@ -44,3 +44,4 @@
 | ola1-mano | Cierre de la ola 1 | a mano | Persona de 9SM | `Prueba OK` | No se hizo; se unió por instrucción de la persona (P26) | sin probar | mensaje en el hilo 03 | 2026-12-05 |
 | ola2-main | Matriz completa sobre `main` (12a1879) | automático | Claude (agente 05) | Matriz completa | 99 de 99 | probado automático | mensaje en el hilo 05 | 2026-12-05 |
 | premios-nombres | Un solo nombre para cada premio (PR #25) | automático | Claude (orquestador) | Matriz completa | 99 de 99 en el último commit (e8db7f3) | probado automático | PR #25, sección Evidencia | 2026-12-05 |
+| premios-ok | Merge de las PR #25 y #26 | a mano | Persona de 9SM | `Prueba OK` | La persona escribió «prueba ok, si a todo»; no había prueba a mano posible antes de publicar | sin probar (celular real) | mensaje en el hilo del orquestador | 2026-12-05 |

@@ -11,5 +11,5 @@ Actualizado el 2026-12-05. Producción sigue en el commit `8aaaa2d` (PR #18); na
 | 04 · Backend · Fidelidad y panel | Tarea 3 | lista | | #21 unida |
 | 05 · Frontend · Tarjeta | Tarea 4; unió la ola 2 | lista | | #24 unida |
 | 06 · Integración · Avisos | Tarea 5 | lista | | #23 unida |
-| 00 · Orquestador · 9SM (continuación) | Nombres de los premios | en revisión | `Prueba OK` para unir | #25 |
-| 00 · Orquestador · 9SM (continuación) | Documentos, cierre de tareas y fase 5 | en curso | persona (P04, P14, P15) | |
+| 00 · Orquestador · 9SM (continuación) | Nombres de los premios | lista | | #25 unida |
+| 00 · Orquestador · 9SM (continuación) | Documentos, cierre de tareas y fase 5 | en curso | persona (P04) | #26 |

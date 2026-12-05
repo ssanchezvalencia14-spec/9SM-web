@@ -17,8 +17,6 @@
 | id | Pendiente | Estado |
 |---|---|---|
 | P01 | Hay fecha límite, falta el día. Operación ya confirmada | abierto |
-| P14 | La carpeta principal está atrasada y tiene un cambio sin commit en `panel/login.html` (accesos de demostración a la vista). Falta decidir si se conserva, se guarda aparte o se descarta | abierto |
-| P15 | Permiso para borrar los worktrees y ramas ya unidos (tienen evidencia local ignorada por git) | abierto |
 | P17 | Confirmar las reglas de la PR #21: el premio se canjea antes de completar la cita; si se cancela sin pagar vuelve a estar disponible; el corte gratis se cobra en 0; «Dar acceso» solo da rol de barbero | abierto |
 | P18 | Confirmar las reglas de la PR #23: «ya toca corte» entre 10 a. m. y 7 p. m., una vez por temporada, no sale con una cita sin cancelar en 21 días; un celular recibe los avisos de una sola cuenta | abierto |
 
@@ -61,3 +59,5 @@
 | P05 | Comprobar en una vista previa de Vercel el `installCommand` nuevo | La vista previa de la PR #19 se construyó bien |
 | P07 | Apagar la publicación automática de `main` hasta la fase 5 | El último despliegue de producción en GitHub es `8aaaa2d` (PR #18), anterior a las PR #19 a #24 |
 | P08 | Un barbero nuevo del panel no tenía acceso sin la herramienta | Resuelto en la PR #21 (Personalizar web, Acceso al panel) |
+| P14 | Cambio sin commit en `panel/login.html` de la carpeta principal | Copia en `Desktop\9sm-respaldo-2026-12-05\panel-login` y carpeta actualizada, autorizado por la persona (2026-12-05) |
+| P15 | Copias de trabajo y ramas locales ya unidas | Evidencia copiada a `Desktop\9sm-respaldo-2026-12-05\evidencia` (246 archivos, comparados) y borradas 10 copias de trabajo con sus ramas locales; las ramas en GitHub siguen |
