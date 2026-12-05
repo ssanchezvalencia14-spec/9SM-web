@@ -1479,30 +1479,33 @@ function bSaveBooking(dates, time, barber, service, nombre, telefono) {
   //    Antes se confirmaba sin esperar y el cliente se iba con una cita
   //    fantasma, así que ahora manda lo que diga el servidor.
   var ctrl = new AbortController();
-  var fbTimer = setTimeout(function() { ctrl.abort(); }, 10000);
+  var fbTimer = null;
 
   // Con sesión de Google la cita queda ligada a la cuenta (docs/contratos.md).
-  // Sin sesión, o si algo falla al pedirla, se reserva como siempre.
+  // Sin sesión, si falla al pedirla o si la base no acepta la sesión, se
+  // reserva como siempre, sin cuenta.
   var cuenta = (window.Nexo && Nexo.sesion) ? Nexo.sesion.paraReservar() : Promise.resolve(null);
 
   return cuenta.then(function(c) {
-    var conCuenta = c ? '?auth=' + encodeURIComponent(c.token) : '';
-    if (c) bookingEntries.forEach(function(b) { b.uid = c.uid; });
-    return Promise.all(bookingEntries.map(function(data) {
-      return fetch(FB_URL + '/bookings.json' + conCuenta, {
+    fbTimer = setTimeout(function() { ctrl.abort(); }, 10000);
+    function guardar(data, token) {
+      if (token) data.uid = c.uid; else delete data.uid;
+      return fetch(FB_URL + '/bookings.json' + (token ? '?auth=' + encodeURIComponent(token) : ''), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data),
         signal: ctrl.signal
       }).then(function(res) {
+        if (token && (res.status === 401 || res.status === 403)) return guardar(data, null);
         if (!res.ok) throw new Error('El servidor rechazó la reserva (' + res.status + ')');
-        return res.json();
-      }).then(function(r) {
-        // Firebase devuelve { name: "-Pxxxx" }. Sin nombre no se guardó nada.
-        if (!r || !r.name) throw new Error('La reserva no se registró');
-        return r.name;
+        return res.json().then(function(r) {
+          // Firebase devuelve { name: "-Pxxxx" }. Sin nombre no se guardó nada.
+          if (!r || !r.name) throw new Error('La reserva no se registró');
+          return r.name;
+        });
       });
-    }));
+    }
+    return Promise.all(bookingEntries.map(function(data) { return guardar(data, c && c.token); }));
   })
   .then(function(claves) {
     clearTimeout(fbTimer);

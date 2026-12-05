@@ -118,19 +118,14 @@ function proveedor(tok) { return (tok && tok.firebase && tok.firebase.sign_in_pr
 /* Cliente: entró con Google. Los barberos entran con correo y clave. */
 function esCliente(tok) { return proveedor(tok) === 'google.com'; }
 
-/* Barbero o administrador: { id, admin } o null. Solo cuentas de correo y
-   clave que estén en siteConfig/config/barbers (o la cuenta admin@9smnexo.com).
-   Una cuenta de Google nunca es del personal, aunque tenga el mismo correo. */
-const CORREO_ADMIN = 'admin@9smnexo.com';
+/* Barbero o administrador: { id, admin } o null. La lista del personal está
+   en personal/{uid} (docs/datos.md): solo la escriben el servidor y la
+   consola de Firebase, nunca una cuenta. Así no basta con crear una cuenta
+   de correo y clave, ni con usar el correo de un barbero. */
 async function personal(tok) {
-  if (proveedor(tok) !== 'password' || !tok.email) return null;
-  const correo = String(tok.email).toLowerCase();
-  if (correo === CORREO_ADMIN) return { id: 'admin', admin: true };
-  const barbers = (await db().ref('siteConfig/config/barbers').once('value')).val() || [];
-  const yo = (Array.isArray(barbers) ? barbers : Object.values(barbers)).find(function(b) {
-    return b && b.email && String(b.email).toLowerCase() === correo;
-  });
-  return yo && yo.id ? { id: yo.id, admin: yo.admin === true } : null;
+  if (!tok || !tok.uid) return null;
+  const p = (await db().ref('personal/' + tok.uid).once('value')).val();
+  return p && p.id ? { id: p.id, admin: p.admin === true } : null;
 }
 
 /* Deja un aviso en la lista de la cuenta (Mi cuenta) y lo manda a sus

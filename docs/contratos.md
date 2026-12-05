@@ -7,7 +7,7 @@ Lo que cada tarea puede dar por hecho de las otras. Datos y rutas de la base: `d
 | Tema | Contrato |
 |---|---|
 | Sesión | `Authorization: Bearer <idToken>` de Firebase. Web: `Nexo.sesion.token()`. Panel: `firebase.auth().currentUser.getIdToken()` |
-| Quién es quién | `c.sesion(req)` (token verificado o `null`), `c.esCliente(tok)` (Google), `c.personal(tok)` (`{ id, admin }` o `null`; solo correo y clave). Nunca se decide por el correo de una cuenta de Google |
+| Quién es quién | `c.sesion(req)` (token verificado o `null`), `c.esCliente(tok)` (Google), `c.personal(tok)` (`{ id, admin }` según `personal/{uid}`, o `null`). Nunca se decide por el correo ni por cómo entró la cuenta |
 | Cuerpo | JSON. `c.cuerpo(req)` |
 | Respuesta correcta | `200` con `{ ok: true, ... }` (o los datos pedidos en un `GET`) |
 | Errores | `{ error: 'texto para mostrar' }` con `c.fallo(res, código, texto, extra)`. `400` datos no válidos (con `campo` si aplica), `401` sin sesión, `403` sesión que no sirve para esto, `404` no existe o no es tuyo, `405` método, `409` estado que no lo permite, `500` fallo interno (sin detalles) |
@@ -50,7 +50,7 @@ Reglas de negocio: un sello por cita atendida con cuenta; sorteo en el sello 5 y
 | `rol` | Entrada | Salida |
 |---|---|---|
 | `cliente` (hoy) | `{ sub, claves }` | `{ ok: true, citas: n }` |
-| `barbero` (hoy; endurecido en la tarea 0) | `{ sub, idToken }` | `{ ok: true, barbero: id }`; `403` si no es personal (una cuenta de Google nunca lo es) |
+| `barbero` (hoy; endurecido en la tarea 0) | `{ sub, idToken }` | `{ ok: true, barbero: id }`; `403` si su `uid` no está en `personal/` |
 | `cuenta` (tarea 5) | `{ sub }` con `Authorization` de Google | `{ ok: true }`. Guarda en `pushSubs/cuentas/{uid}/{idSub}` y pone `cuentas/{uid}/estado/avisosActivos`. `401`/`403` como `api/cuenta` |
 
 ## `api/recordatorios` y `api/avisar` (tarea 5)
@@ -92,7 +92,7 @@ Todos empiezan con `hidden`: así la web se ve igual mientras estén vacíos. Qu
 |---|---|
 | `js/panel-fidelidad.js` | Archivo de la tarea 3, ya cargado al final del panel |
 | Evento `nexo:cita-completada` | El panel lo lanza al guardar el pago de una cita que se completa. `detail: { clave, cita }`. La tarea 3 llama ahí a `sellar`. Otros caminos que completen una cita (si los hay) los revisa la tarea 3 |
-| Administrador | El panel ya decide `admin` con `siteConfig/config/barbers` y `BARBER_MAP`; el servidor solo con la configuración (`c.personal`). La pantalla de porcentajes se muestra a quien el panel trate como administrador, y el servidor responde `403` si no lo es |
+| Administrador | El panel decide qué mostrar con `siteConfig/config/barbers` y `BARBER_MAP`; el servidor decide con `personal/{uid}/admin` (`c.personal`). La pantalla de porcentajes se muestra a quien el panel trate como administrador, y el servidor responde `403` si no lo es en `personal/` |
 
 ## Archivos por tarea
 

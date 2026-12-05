@@ -8,10 +8,20 @@ Base: Firebase Realtime Database. Reglas: `database.rules.json` (se aplican en F
 |---|---|---|---|
 | Sin cuenta | No entra | `auth == null` | Sin `Authorization` |
 | Cliente | Google (web pública) | `auth.token.firebase.sign_in_provider === 'google.com'` | `c.esCliente(tok)` |
-| Barbero | Correo y clave (panel) | `sign_in_provider === 'password'` | `c.personal(tok)` → `{ id, admin: false }` |
-| Administrador | Correo y clave (panel) | Igual que barbero | `c.personal(tok)` → `{ id, admin: true }` (`admin: true` en `siteConfig/config/barbers`, o `admin@9smnexo.com`) |
+| Barbero | Correo y clave (panel) | Su `uid` está en `personal/{uid}` | `c.personal(tok)` → `{ id, admin: false }` |
+| Administrador | Correo y clave (panel) | Igual que barbero | `c.personal(tok)` → `{ id, admin: true }` |
 
-Antes, cualquier sesión (`auth != null`) tenía los permisos de un barbero. Ahora una cuenta de Google es solo cliente. Lo que distingue barbero de administrador lo decide `api/` con la configuración, no las reglas: las reglas no saben quién es administrador.
+Antes, cualquier sesión (`auth != null`) tenía los permisos de un barbero. Ahora una cuenta de Google es solo cliente, y ser barbero exige estar en la lista `personal/{uid}`. No basta con entrar con correo y clave: cualquiera puede crear una cuenta así con la clave pública de Firebase, o ligarle una clave a su cuenta de Google. Las reglas no distinguen barbero de administrador; eso lo decide `api/` con `personal/{uid}/admin`.
+
+### Lista del personal (`personal/{uid}`)
+
+`{ id, correo, admin }`: `id` es el del barbero en `siteConfig/config/barbers` (`b1`, `b2`…, o `admin`). La lee solo su dueño; nadie la escribe desde una sesión, ni el administrador. La escriben la consola de Firebase y `herramientas/personal.mjs`, que la arma con los correos de `siteConfig/config/barbers` (y los de respaldo del panel) y las cuentas de correo y clave que existan.
+
+| Momento | Qué hacer |
+|---|---|
+| Fase 5, antes de aplicar las reglas nuevas | `node herramientas/personal.mjs --real` (muestra el plan) y luego `--real --aplicar`, con `FIREBASE_SERVICE_ACCOUNT` en el entorno. Sin esto el panel se queda sin datos |
+| Nuevo barbero | Como hoy: crear su cuenta de correo y clave en Firebase y ponerlo en la configuración desde el panel; después correr la herramienta de nuevo (o agregar `personal/{uid}` en la consola) |
+| Quitar a un barbero o cambiar quién es administrador | Borrar o editar `personal/{uid}` en la consola (la herramienta no borra) |
 
 ## Árbol
 
@@ -21,6 +31,7 @@ clients/{teléfono}          ficha para marketing por teléfono (ya existía)
 inventory/{id}              inventario (ya existía)
 siteConfig/config, images   configuración de la web (ya existía)
 reviews/{id}                reseñas (ya existía)
+personal/{uid}              barberos y administradores (nuevo; solo consola o herramienta)
 cuentas/{uid}               cuenta de un cliente con Google (nuevo)
   perfil                    lo escribe el cliente
   tarjeta                   lo escribe el servidor
@@ -46,7 +57,7 @@ Campos de hoy: `date` (AAAA-MM-DD, Colombia), `time` (HH:MM), `mins`, `barber`, 
 
 Quién lee: barbero y administrador, todo. Cliente: solo con la consulta `orderByChild('uid').equalTo(suUid)` (REST: `bookings.json?orderBy="uid"&equalTo="<uid>"&auth=<idToken>`). Hay índice en `uid`.
 
-Quién escribe: barbero y administrador, todo. Sin cuenta o cliente: solo crear una cita nueva `pending` con `date`, `time` y `telefono`, sin `premio` ni `sello`, y con `uid` solo si es el propio.
+Quién escribe: barbero y administrador, todo. Sin cuenta o cliente: solo crear una cita nueva `pending` con `date`, `time` y `telefono`, solo con los campos que manda la web (`date`, `time`, `mins`, `barber`, `barberName`, `service`, `nombre`, `telefono`, `status`, `code`, `ts`, la serie y `uid`) y con `uid` solo si es el propio. Así nadie crea una cita con avisos marcados como enviados, pagos, `premio` o `sello`.
 
 ## Ficha por teléfono (`clients/{teléfono}`), P03
 
@@ -123,10 +134,10 @@ Lo hace `api/cuenta` (DELETE): quita `uid` de las citas de la cuenta (las citas 
 
 | Rol | Cuenta | Clave |
 |---|---|---|
-| Administrador | `barbero1@9smnexo.com` (b1) | `prueba123` |
-| Barbero | `barbero2@9smnexo.com` (b2) | `prueba123` |
+| Administrador | `barbero1@9smnexo.com` (b1, en `personal/`) | `prueba123` |
+| Barbero | `barbero2@9smnexo.com` (b2, en `personal/`) | `prueba123` |
 | Cliente con historia | Carla, `cliente1@ejemplo.test`, uid `cliente-carla`, WhatsApp 3004445566 | Google (ventana del emulador) |
 | Cliente nuevo | Nico, `cliente2@ejemplo.test`, uid `cliente-nico`, sin perfil | Google |
 | Sin cuenta | Reserva con nombre y teléfono | No aplica |
 
-`npm run base:reiniciar` deja además dos citas sin cuenta mañana, una cita próxima de Carla, una atendida con su quinto sello, un premio disponible y un aviso sin leer. Las pruebas usan `reiniciar({ citas, cuentas, ... })`, `tokenCliente('carla')`, `tokenBarbero(correo)` y, en el navegador, `entrarConGoogle(page, 'carla')` de `pruebas/e2e/base.mjs`.
+`npm run base:reiniciar` deja además dos citas sin cuenta mañana, una cita próxima de Carla, una atendida con su quinto sello, un premio disponible y un aviso sin leer. Las pruebas usan `reiniciar({ citas, cuentas, conPersonal, ... })`, `tokenCliente('carla')`, `tokenBarbero(correo)`, los ataques `tokenIntruso()` y `tokenClienteConClave('carla')` y, en el navegador, `entrarConGoogle(page, 'carla')` de `pruebas/e2e/base.mjs`.

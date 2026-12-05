@@ -3,8 +3,8 @@
  * Las fechas se calculan desde hoy, en hora de Colombia.
  *
  * Roles de prueba (docs/datos.md):
- *   administrador  barbero1@9smnexo.com  (b1, entra con correo y clave)
- *   barbero        barbero2@9smnexo.com  (b2, entra con correo y clave)
+ *   administrador  barbero1@9smnexo.com  (b1, correo y clave, en personal/{uid})
+ *   barbero        barbero2@9smnexo.com  (b2, correo y clave, en personal/{uid})
  *   cliente        cliente1@ejemplo.test (Carla, entra con Google, ya tiene WhatsApp)
  *   cliente nuevo  cliente2@ejemplo.test (Nico, entra con Google por primera vez)
  *   sin cuenta     reserva con nombre y teléfono, como hoy
@@ -86,6 +86,28 @@ export async function tokenCliente(clave = 'carla') {
   return r.idToken;
 }
 
+/* Ataques que las reglas deben parar (revisión de la tarea 0):
+ * alguien crea su propia cuenta de correo y clave con la clave pública... */
+export async function tokenIntruso(correo = 'intruso@ejemplo.test') {
+  const r = await pedir(accesos('accounts:signUp?key=demo-key'), {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: correo, password: 'intruso123', returnSecureToken: true }),
+  });
+  return r.idToken;
+}
+/* ...o un cliente de Google le liga una clave a su cuenta y entra con ella */
+export async function tokenClienteConClave(clave = 'carla') {
+  const c = CLIENTES[clave];
+  await pedir(accesos('accounts:update?key=demo-key'), {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ idToken: await tokenCliente(clave), email: c.correo, password: 'ligada123', returnSecureToken: true }),
+  });
+  const r = await pedir(accesos('accounts:signInWithPassword?key=demo-key'), {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: c.correo, password: 'ligada123', returnSecureToken: true }),
+  });
+  if (r.localId !== c.uid) throw new Error('La clave no quedó en la misma cuenta');
+  return r.idToken;
+}
+
 /* Cuenta de un cliente lista en la base: perfil con WhatsApp y tarjeta en 0 */
 export function cuentaDe(clave, extra = {}) {
   const c = CLIENTES[clave];
@@ -97,13 +119,17 @@ export function cuentaDe(clave, extra = {}) {
 }
 
 /* Deja la base como se pide. `cuentas` va por uid (CLIENTES.x.uid). */
-export async function reiniciar({ citas = {}, avisosDe = [], cuentas = {}, fidelidad = FIDELIDAD_INICIAL } = {}) {
+/* `conPersonal: false` deja vacía la lista personal/{uid}, como la base real
+ * antes de correr herramientas/personal.mjs. */
+export async function reiniciar({ citas = {}, avisosDe = [], cuentas = {}, fidelidad = FIDELIDAD_INICIAL, conPersonal = true } = {}) {
   await esperar(ACCESO);
   await pedir(`${ACCESO}/emulator/v1/projects/${PROYECTO}/accounts`, { method: 'DELETE' });
+  const personal = {};
   for (const b of BARBEROS) {
-    await pedir(accesos('accounts:signUp?key=demo-key'), {
+    const r = await pedir(accesos('accounts:signUp?key=demo-key'), {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: b.email, password: CLAVE_BARBERO }),
     });
+    personal[r.localId] = { id: b.id, correo: b.email, admin: b.admin === true };
   }
   await pedir(accesos(`projects/${PROYECTO}/accounts:batchCreate`), {
     method: 'POST', headers: dueno,
@@ -119,6 +145,7 @@ export async function reiniciar({ citas = {}, avisosDe = [], cuentas = {}, fidel
     pushSubs: { citas: subs },
     cuentas,
     fidelidad: { config: fidelidad },
+    personal: conPersonal ? personal : {},
   });
   await fetch(WEB + '/__pruebas/avisos', { method: 'DELETE' }).catch(() => {});
 }

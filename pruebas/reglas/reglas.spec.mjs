@@ -3,7 +3,7 @@
  * sesión que da el emulador de accesos. Solo comprueba si la base deja o no. */
 import { test, expect } from '@playwright/test';
 import { NS, BASE } from '../entorno.mjs';
-import { reiniciar, cita, fecha, cuentaDe, CLIENTES, BARBEROS, tokenBarbero, tokenCliente } from '../datos.mjs';
+import { reiniciar, cita, fecha, cuentaDe, CLIENTES, BARBEROS, tokenBarbero, tokenCliente, tokenIntruso, tokenClienteConClave } from '../datos.mjs';
 
 const carla = CLIENTES.carla, nico = CLIENTES.nico;
 
@@ -58,6 +58,12 @@ test('reglas · sin sesión: reserva como hoy y no ve nada privado', async () =>
   expect(await anonimo.crear('bookings', nueva({ status: 'done' }))).toBe(NO);
   expect(await anonimo.crear('bookings', nueva({ uid: carla.uid }))).toBe(NO);
   expect(await anonimo.crear('bookings', nueva({ premio: { id: 'x', tipo: 'corteGratis' } }))).toBe(NO);
+  // Campos que solo ponen el servidor o el panel: avisos ya enviados, pagos
+  expect(await anonimo.crear('bookings', nueva({ avisoNueva: Date.now() }))).toBe(NO);
+  expect(await anonimo.crear('bookings', nueva({ rec24: Date.now() }))).toBe(NO);
+  expect(await anonimo.crear('bookings', nueva({ paidAmount: 1, paymentMethod: 'efectivo' }))).toBe(NO);
+  // Una serie, como la manda la web
+  expect(await anonimo.crear('bookings', nueva({ seriesId: 'NUE1-x', seriesEvery: 'week', seriesIndex: 1, seriesTotal: 4, barberName: 'Sebastian' }))).toBe(SI);
   expect(await anonimo.leer('siteConfig')).toBe(SI);
   expect(await anonimo.poner('siteConfig/config/barbers', [])).toBe(NO);
   expect(await anonimo.poner('reviews/r1', { texto: 'x' })).toBe(NO);
@@ -102,6 +108,7 @@ test('reglas · cliente con Google: ve y reserva solo lo suyo', async () => {
   expect(await cliente.crear('bookings', nueva({ uid: nico.uid }))).toBe(NO);
   expect(await cliente.crear('bookings', nueva())).toBe(SI);   // también puede reservar sin ligarla
   expect(await cliente.crear('bookings', nueva({ uid: carla.uid, sello: { numero: 1 } }))).toBe(NO);
+  expect(await cliente.crear('bookings', nueva({ uid: carla.uid, avisoNueva: Date.now() }))).toBe(NO);
 });
 
 test('reglas · cliente con Google: su cuenta, sin tocar sellos ni premios', async () => {
@@ -156,4 +163,21 @@ test('reglas · barbero y administrador: ven cuentas, pero sellos y premios solo
     expect(await b.poner('fidelidad/config/venceDias', 600)).toBe(NO);
     expect(await b.leer('pushSubs')).toBe(NO);
   }
+});
+
+test('reglas · una cuenta de correo y clave que no es del personal no es barbero', async () => {
+  const atacantes = { intruso: como(await tokenIntruso()), 'cliente con clave ligada': como(await tokenClienteConClave('carla')) };
+  for (const [quien, a] of Object.entries(atacantes)) {
+    expect(await a.leer('bookings'), quien).toBe(NO);
+    expect(await a.poner('bookings/-PruebaAnonima1/status', 'cancelled'), quien).toBe(NO);
+    expect(await a.leer('clients'), quien).toBe(NO);
+    expect(await a.leer('inventory'), quien).toBe(NO);
+    expect(await a.poner('siteConfig/config/barbers', []), quien).toBe(NO);
+    expect(await a.poner('reviews/r1', { texto: 'x' }), quien).toBe(NO);
+    expect(await a.leer(`cuentas/${nico.uid}`), quien).toBe(NO);
+    expect(await a.leer('personal'), quien).toBe(NO);
+    expect(await a.poner('personal/yo', { id: 'b1', admin: true }), quien).toBe(NO);
+  }
+  // Nadie escribe la lista del personal desde una sesión, ni el administrador
+  expect(await admin.poner('personal/otro', { id: 'b9', admin: true })).toBe(NO);
 });

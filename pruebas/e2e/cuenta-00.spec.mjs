@@ -54,3 +54,18 @@ test('cuenta-00 · Nexo.sesion.entrar abre Google y deja la sesión', async ({ p
   await abrirWeb(page);
   expect(await page.evaluate(() => window.Nexo.sesion.listo.then((u) => u && u.correo))).toBe(CLIENTES.carla.correo);
 });
+
+test('cuenta-00 · si la base no acepta la sesión, la reserva queda sin cuenta', async ({ page }) => {
+  await reiniciar();
+  await entrarConGoogle(page, 'carla');
+  let rechazadas = 0;
+  await page.route(/\/__db\/bookings\.json\?auth=/, (ruta) => { rechazadas++; return ruta.fulfill({ status: 401, contentType: 'application/json', body: '{"error":"Permission denied"}' }); });
+  const res = await page.evaluate(() => {
+    const d = new Date(); d.setDate(d.getDate() + 1);
+    return bSaveBooking([d], '11:00', 'b1', 'NEXO Cut', 'Carla Cliente', '300 444 5566');
+  });
+  expect(rechazadas).toBe(1);
+  const citas = await leer('bookings');
+  expect(Object.keys(citas)).toEqual(res.keys);
+  expect(citas[res.keys[0]].uid).toBeUndefined();
+});

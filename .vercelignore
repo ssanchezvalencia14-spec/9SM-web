@@ -10,3 +10,4 @@ evidencia/
 .firebase-pruebas.json
 .puertos.local.json
 playwright.pantallas.config.mjs
+herramientas/

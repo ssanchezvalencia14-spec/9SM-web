@@ -18,6 +18,7 @@ Al publicar cambios en las páginas, sube `version.txt` y el `BUILD` de cada HTM
 | Comparación visual | «Se ve igual que antes» | `npm run pantallas` (ver abajo) |
 | Puertos del worktree | Cada hilo usa los suyos | `npm run puertos -- 5320` |
 | Revisión del computador | Dice qué falta | `npm run doctor` |
+| Lista del personal | Quién es barbero o administrador para las reglas y `api/` | `node herramientas/personal.mjs` (ver Publicar) |
 
 Preparar un computador o worktree nuevo: `npm install`, `npm run java`, `npx playwright install chromium`, `npm run puertos -- <puerto web de tu hilo>` (tabla Recursos de `docs/plan.md`) y `npm run doctor`.
 
@@ -50,6 +51,7 @@ La base de pruebas nunca es la real: el servidor local reescribe el HTML al serv
 
 1. En Vercel, Deployments, elegir la vista previa del commit de `main` que se quiere publicar (o la de la PR) y usar «Promote to Production». Vercel la reconstruye con las variables de producción.
 2. O, desde una copia de `main` enlazada al proyecto con la CLI de Vercel: `vercel deploy --prod`.
-3. Después, aplicar `database.rules.json` en Firebase y probar en producción.
+3. Antes de aplicar las reglas nuevas, llenar la lista del personal: `node herramientas/personal.mjs --real` (muestra el plan) y `--real --aplicar`, con `FIREBASE_SERVICE_ACCOUNT` en el entorno (nunca en un archivo). Sin esa lista los barberos no ven nada en el panel.
+4. Aplicar `database.rules.json` en Firebase y probar en producción (panel con un barbero y web con y sin cuenta).
 
 Para volver a la publicación automática, quitar el bloque `git` de `vercel.json`.

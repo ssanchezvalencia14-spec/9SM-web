@@ -3,7 +3,8 @@
 import { test, expect } from '@playwright/test';
 import { createRequire } from 'node:module';
 import { PUERTOS, PROYECTO } from '../entorno.mjs';
-import { reiniciar, leer, cita, dentroDe, cuentaDe, CLIENTES, BARBEROS, tokenBarbero, tokenCliente } from '../datos.mjs';
+import { reiniciar, leer, cita, dentroDe, cuentaDe, CLIENTES, BARBEROS, tokenBarbero, tokenCliente, tokenIntruso, tokenClienteConClave } from '../datos.mjs';
+import { planPersonal } from '../../herramientas/personal.mjs';
 
 const require = createRequire(import.meta.url);
 const modelo = require('../../api/_modelo.js');
@@ -37,6 +38,8 @@ test('api/suscribir · una cuenta de Google no se suscribe como barbero', async 
   expect(cliente.status()).toBe(403);
   const falso = await request.post('/api/suscribir', { data: { rol: 'barbero', sub, idToken: 'no-es-un-token' } });
   expect(falso.status()).toBe(403);
+  const intruso = await request.post('/api/suscribir', { data: { rol: 'barbero', sub, idToken: await tokenIntruso('barbero3@9smnexo.com') } });
+  expect(intruso.status()).toBe(403);
   const barbero = await request.post('/api/suscribir', { data: { rol: 'barbero', sub, idToken: await tokenBarbero(BARBEROS[1].email) } });
   expect(await barbero.json()).toEqual({ ok: true, barbero: 'b2' });
   expect(Object.keys(await leer('pushSubs/barberos'))).toEqual(['b2']);
@@ -70,7 +73,25 @@ test('api/_comun · personal y avisos a una cuenta', async () => {
   expect(await comun.personal(await comun.verificar(await tokenBarbero(BARBEROS[0].email)))).toEqual({ id: 'b1', admin: true });
   expect(await comun.personal(await comun.verificar(await tokenBarbero(BARBEROS[1].email)))).toEqual({ id: 'b2', admin: false });
   expect(await comun.verificar('no-es-un-token')).toBeNull();
+  expect(await comun.personal(await comun.verificar(await tokenIntruso()))).toBeNull();
+  expect(await comun.personal(await comun.verificar(await tokenClienteConClave('carla')))).toBeNull();
   const id = await comun.avisarCuenta(CLIENTES.carla.uid, { tipo: 'premio', titulo: 'Ganaste un premio', texto: 'Prueba' });
   expect(await leer(`cuentas/${CLIENTES.carla.uid}/avisos/${id}`)).toMatchObject({ tipo: 'premio', titulo: 'Ganaste un premio', leido: false });
   expect(await comun.avisarCuenta('../otra/ruta', { tipo: 'x', titulo: 'x', texto: 'x' })).toBeNull();
+});
+
+test('herramientas/personal · llena la lista del personal desde la configuración', async ({ request }) => {
+  await reiniciar({ conPersonal: false });
+  await tokenIntruso('barbero3@9smnexo.com');      // correo de respaldo del panel, pero cuenta ajena: igual es correo y clave
+  await tokenCliente('carla');
+  const leerCitas = async () => (await request.get(`/__db/bookings.json?auth=${await tokenBarbero(BARBEROS[1].email)}`)).status();
+  expect(await leerCitas()).toBe(401);             // sin lista, ni el barbero entra: por eso va antes de aplicar las reglas
+  const { plan, notas } = await planPersonal();
+  const porId = Object.fromEntries(Object.values(plan).map((p) => [p.id, p]));
+  expect(Object.keys(porId).sort()).toEqual(['b1', 'b2', 'b3']);
+  expect(porId.b1).toMatchObject({ correo: 'barbero1@9smnexo.com', admin: true });
+  expect(porId.b2.admin).toBe(false);
+  expect(notas.join(' ')).toMatch(/admin@9smnexo.com: sin cuenta/);
+  await comun.db().ref('personal').update(plan);
+  expect(await leerCitas()).toBe(200);
 });
