@@ -16,7 +16,7 @@
 (function() {
   'use strict';
 
-  var PREMIOS = { descuento5: 'Descuento 5 %', descuento10: 'Descuento 10 %', mascarilla: 'Mascarilla', corteGratis: 'Corte gratis' };
+  var PREMIOS = { descuento5: 'Descuento del 5 %', descuento10: 'Descuento del 10 %', mascarilla: 'Mascarilla gratis', corteGratis: 'Corte gratis' };
   var DESCUENTO = { descuento5: 5, descuento10: 10 };
   var SELLOS_POR_TARJETA = 10;
   var BARRIDO_DIAS = 30;                 // citas completadas recientes que se revisan

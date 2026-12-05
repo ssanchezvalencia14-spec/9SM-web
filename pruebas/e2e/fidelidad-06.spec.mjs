@@ -41,7 +41,7 @@ test('fidelidad-06 · canje: uno por cita, una sola vez, sin vencer y del mismo 
   expect((await canjear(usada, '-PremioA')).cuerpo).toEqual({ ok: true, premio: { id: '-PremioA', tipo: 'descuento5' } });
 
   // Dos premios distintos en la misma cita: no se acumulan
-  expect((await canjear(usada, '-PremioB')).cuerpo).toEqual({ error: 'Esta cita ya tiene un premio: Descuento 5 %' });
+  expect((await canjear(usada, '-PremioB')).cuerpo).toEqual({ error: 'Esta cita ya tiene un premio: Descuento del 5 %' });
   expect(await leer(`cuentas/${carla.uid}/premios/-PremioB/estado`)).toBe('disponible');
   const [c1, c2] = await Promise.all([canjear('-CitaCarla0A03', '-PremioB'), canjear('-CitaCarla0A03', '-PremioGratis')]);
   expect([c1.status, c2.status].sort()).toEqual([200, 409]);

@@ -18,15 +18,15 @@ test('fidelidad-05 · el barbero canjea un premio una sola vez', async ({ page, 
 
   const premios = page.locator('#payPremios');
   await expect(premios).toContainText('Premios de Carla');
-  await expect(premios).toContainText('Descuento 10 %');
+  await expect(premios).toContainText('Descuento del 10 %');
   await premios.getByRole('button', { name: 'Usar' }).click();
-  await expect(premios).toContainText('Descuento 10 % usado');
+  await expect(premios).toContainText('Descuento del 10 % usado');
   await expect(page.locator('#payMonto')).toHaveValue('31500');
   await page.locator('#payEfectivo').click();
 
   const fila = page.locator('#appt--CitaCarla0006');
   await expect(fila).toContainText('Completada · Efectivo');
-  await expect(fila).toContainText('Descuento 10 %');
+  await expect(fila).toContainText('Descuento del 10 %');
   await expect(fila).toContainText('Sello 6/10');
   expect(await leer(`cuentas/${carla.uid}/premios/-PremioCarla01`)).toMatchObject({ estado: 'canjeado', canjeadoPor: 'b2', citaCanje: '-CitaCarla0006' });
   expect(await leer('bookings/-CitaCarla0006')).toMatchObject({ status: 'done', paidAmount: 31500, premio: { id: '-PremioCarla01', tipo: 'descuento10' } });

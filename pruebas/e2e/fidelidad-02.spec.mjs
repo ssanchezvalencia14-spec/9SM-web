@@ -2,7 +2,7 @@ import { test, expect, entrarAlPanel } from './base.mjs';
 import { reiniciar, leer, BARBEROS, tokenBarbero } from '../datos.mjs';
 import { carla, carlaConSellos, citaDeCarla, fidelidad, FIDELIDAD_INICIAL } from '../datos-fidelidad.mjs';
 
-const NOMBRES = { descuento5: 'Descuento 5 %', descuento10: 'Descuento 10 %', mascarilla: 'Mascarilla', corteGratis: 'Corte gratis' };
+const NOMBRES = { descuento5: 'Descuento del 5 %', descuento10: 'Descuento del 10 %', mascarilla: 'Mascarilla gratis', corteGratis: 'Corte gratis' };
 
 test('fidelidad-02 · en el sello 5 sale un premio que no cambia', async ({ page, request }) => {
   await reiniciar({ citas: { '-CitaCarla0005': citaDeCarla({ barber: 'b2', barberName: BARBEROS[1].name }) }, cuentas: { [carla.uid]: carlaConSellos(4) } });
