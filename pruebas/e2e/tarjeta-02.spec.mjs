@@ -40,6 +40,32 @@ test('tarjeta-02 · disponibles, usados y vencidos se distinguen', async ({ page
   await expect(pasados).toHaveCount(5);
 });
 
+test('tarjeta-02 · con la hoja quieta, el premio vencido se quita solo', async ({ page }) => {
+  // El repaso de cada minuto, acelerado
+  await page.addInitScript(() => { const real = window.setInterval; window.setInterval = (fn, ms, ...a) => real(fn, ms === 60000 ? 250 : ms, ...a); });
+  await reiniciar({ cuentas: carlaCon(5, { premios: { '-CasiVence0001': premio('mascarilla', { vence: Date.now() + 20_000 }) } }) });
+  await entrarConGoogle(page, 'carla');
+  await abrirTarjeta(page);
+  await expect(page.locator('#fidDisponibles')).toContainText('Vence hoy');
+  await expect(page.locator('#fidPasados .badge')).toHaveText(['Vencido'], { timeout: 40_000 });
+});
+
+test('tarjeta-02 · un celular con la fecha adelantada no da por vencido un premio vigente', async ({ page }) => {
+  await reiniciar({ cuentas: carlaCon(5, { premios: { '-Vigente000001': premio('mascarilla', { vence: Date.now() + DIA }) } }) });
+  // El reloj del celular entero va 3 días adelante, como si estuviera mal puesto
+  await page.addInitScript(() => {
+    const Real = Date, corrido = () => Real.now() + 3 * 86400000;
+    window.Date = class extends Real {
+      constructor(...a) { if (a.length) super(...a); else super(corrido()); }
+      static now() { return corrido(); }
+    };
+  });
+  await entrarConGoogle(page, 'carla');
+  await abrirTarjeta(page);
+  await expect(page.locator('#fidDisponibles')).toContainText('Vence mañana');
+  await expect(page.locator('#fidPasados')).toHaveCount(0);
+});
+
 test('tarjeta-02 · un premio que vence con la hoja abierta deja de ofrecerse', async ({ page }) => {
   await reiniciar({ cuentas: carlaCon(5, { premios: { '-CasiVence0001': premio('mascarilla', { vence: Date.now() + DIA }) } }) });
   await entrarConGoogle(page, 'carla');

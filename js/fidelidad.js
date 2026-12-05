@@ -5,6 +5,9 @@
  * lectura: los escribe el servidor) y pinta en #cuentaTarjeta y #cuentaPremios,
  * que crea js/cuenta.js. Diseño: docs/muestra/mi-cuenta.html.
  *
+ * La hora es la del servidor (.info/serverTimeOffset): un celular con la fecha
+ * corrida no da por vencido ni por vigente lo que el panel ve distinto.
+ *
  * Dos cosas que la base todavía no dice y aquí se calculan como en api/fidelidad:
  *   - un premio «disponible» cuya fecha pasó está vencido;
  *   - un premio «canjeado» en una cita cancelada sin pagar vuelve a servir (el
@@ -30,17 +33,18 @@
   }
   function icono(n) { return '<svg class="icon" aria-hidden="true"><use href="#i-' + n + '"/></svg>'; }
 
-  /* ── Fechas, siempre en hora de Colombia ── */
+  /* ── Fechas: hora del servidor, en Colombia ── */
+  function ahora() { return Date.now() + ((lectura && lectura.desfase) || 0); }
   function diaColombia(ms) { return Math.floor((ms - 5 * 3600e3) / 86400000); }
   function fechaDia(dia) {
     var d = new Date(dia * 86400000);
     var txt = d.getUTCDate() + ' de ' + MESES[d.getUTCMonth()];
-    if (d.getUTCFullYear() !== new Date(diaColombia(Date.now()) * 86400000).getUTCFullYear()) txt += ' de ' + d.getUTCFullYear();
+    if (d.getUTCFullYear() !== new Date(diaColombia(ahora()) * 86400000).getUTCFullYear()) txt += ' de ' + d.getUTCFullYear();
     return txt;
   }
   function fecha(ms) { return fechaDia(diaColombia(ms)); }
   function vencimiento(ms) {
-    var faltan = diaColombia(ms) - diaColombia(Date.now());
+    var faltan = diaColombia(ms) - diaColombia(ahora());
     if (faltan <= 0) return 'Vence hoy';
     if (faltan === 1) return 'Vence mañana, ' + fecha(ms);
     return 'Vence el ' + fecha(ms) + ' (en ' + faltan + ' días)';
@@ -133,14 +137,14 @@
   /* Cómo está hoy cada premio: disponibles (el que vence antes, primero) y los
      que ya no sirven (el más reciente, primero) */
   function repartir(premios, citas) {
-    var ahora = Date.now(), sirven = [], pasados = [];
+    var hora = ahora(), sirven = [], pasados = [];
     Object.keys(premios || {}).forEach(function (id) {
       var p = premios[id];
       if (!p) return;
       var estado = p.estado, devuelto = false;
       var cita = estado === 'canjeado' && p.citaCanje ? citas[p.citaCanje] : null;
       if (cita && cita.status === 'cancelled' && !cita.paidAt) { estado = 'disponible'; devuelto = true; }
-      if (estado === 'disponible' && !(p.vence > ahora)) estado = 'vencido';
+      if (estado === 'disponible' && !(p.vence > hora)) estado = 'vencido';
       if (estado !== 'disponible' && estado !== 'canjeado' && estado !== 'vencido') return;
       (estado === 'disponible' ? sirven : pasados).push({ p: p, estado: estado, devuelto: devuelto });
     });
@@ -223,9 +227,12 @@
 
   function leer(uid) {
     var db;
-    var l = { uid: uid, tarjeta: undefined, premios: undefined, citas: undefined, htmlPremios: '', cortes: [] };
+    var l = { uid: uid, tarjeta: undefined, premios: undefined, citas: undefined, sinCitas: false, desfase: 0, htmlPremios: '', cortes: [] };
     lectura = l;
-    var reloj = setTimeout(function () { if (!completa(l)) fallar(l); }, ESPERA);
+    var reloj = setTimeout(function () {
+      if (completa(l)) return;
+      if (l.tarjeta !== undefined && l.premios !== undefined) seguirSinCitas(); else fallar(l);
+    }, ESPERA);
     var minuto = setInterval(pintar, 60000);   // un premio puede vencer con la hoja abierta
     l.cortar = function () {
       clearTimeout(reloj); clearInterval(minuto);
@@ -240,6 +247,7 @@
       var alDato = ref.on('value', function (s) {
         if (lectura !== l) return;   // ya salió o cambió de cuenta
         l[campo] = s.val();
+        if (campo === 'citas') l.sinCitas = false;
         if (completa(l)) { clearTimeout(reloj); pintar(); }
       }, function (e) {
         if (lectura !== l) return;
@@ -249,16 +257,25 @@
       });
       l.cortes.push(function () { ref.off('value', alDato); });
     }
+    // Las citas solo sirven para saber si se canceló la de un premio usado: sin ellas se muestra «Usado»
+    function seguirSinCitas() {
+      l.citas = {};
+      l.sinCitas = true;
+      if (completa(l)) { clearTimeout(reloj); pintar(); }
+    }
     try {
       db = firebase.app('booking-public').database();
       var roto = function () { clearTimeout(reloj); fallar(l); };
       escuchar(db.ref('cuentas/' + uid + '/tarjeta'), 'tarjeta', roto);
       escuchar(db.ref('cuentas/' + uid + '/premios'), 'premios', roto);
-      // Solo para saber si se canceló la cita de un premio usado: sin ellas se muestra «Usado»
-      escuchar(db.ref('bookings').orderByChild('uid').equalTo(uid), 'citas', function () {
-        l.citas = {};
-        if (completa(l)) { clearTimeout(reloj); pintar(); }
+      escuchar(db.ref('bookings').orderByChild('uid').equalTo(uid), 'citas', seguirSinCitas);
+      var horaServidor = db.ref('.info/serverTimeOffset');
+      var alDesfase = horaServidor.on('value', function (s) {
+        if (lectura !== l) return;
+        l.desfase = Number(s.val()) || 0;
+        pintar();
       });
+      l.cortes.push(function () { horaServidor.off('value', alDesfase); });
     } catch (e) {
       console.error('Fidelidad:', e);
       clearTimeout(reloj);
@@ -269,8 +286,8 @@
   document.addEventListener('nexo:cuenta-abierta', function (e) {
     var uid = e.detail && e.detail.uid, usuario = S.usuario();
     if (!uid || !usuario || usuario.uid !== uid || !$('cuentaTarjeta') || !$('cuentaPremios')) return;
-    // Si ya se está leyendo y está bien, solo se pone al día; si falló, se empieza otra vez
-    if (lectura && lectura.uid === uid && completa(lectura) && $('cuentaTarjeta').querySelector('.fid-tarjeta')) return pintar();
+    // Si ya se está leyendo y está bien, solo se pone al día; si algo falló, se empieza otra vez
+    if (lectura && lectura.uid === uid && completa(lectura) && !lectura.sinCitas && $('cuentaTarjeta').querySelector('.fid-tarjeta')) return pintar();
     dejar();
     leer(uid);
   });

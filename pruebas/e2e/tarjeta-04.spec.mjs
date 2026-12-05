@@ -59,4 +59,20 @@ test('tarjeta-04 · sin las citas, los premios usados se muestran como usados', 
   await expect(page.locator('#fidDisponibles .fid-premio')).toHaveCount(1);
   await expect(page.locator('#fidPasados .badge')).toHaveText(['Usado', 'Usado', 'Usado', 'Vencido', 'Vencido']);
   await expect(hoja(page).getByRole('alert')).toHaveCount(0);
+  // Al volver a abrir se piden otra vez
+  await arreglar(page);
+  await page.keyboard.press('Escape');
+  await abrirTarjeta(page);
+  await expect(page.locator('#fidDisponibles .fid-premio')).toHaveCount(2);
+});
+
+test('tarjeta-04 · si solo las citas no responden, la tarjeta se muestra igual', async ({ page }) => {
+  const { citas, premios } = historiaDePremios();
+  await reiniciar({ cuentas: carlaCon(3, { premios }), citas });
+  await entrarConGoogle(page, 'carla');
+  await romper(page, '^bookings$', 'callar');
+  await abrirMiCuenta(page);
+  await expect(llenos(page)).toHaveCount(3, { timeout: 20_000 });
+  await expect(page.locator('#fidDisponibles .fid-premio')).toHaveCount(1);
+  await expect(hoja(page).getByRole('alert')).toHaveCount(0);
 });
