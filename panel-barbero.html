@@ -1738,7 +1738,11 @@ function savePayment(key, metodo, marcarCompletada) {
     paidAmount: montoCobrado(a)
   };
   if (marcarCompletada) upd.status = 'done';
-  db.ref('bookings/' + key).update(upd).then(closePayModal).catch(function() {
+  db.ref('bookings/' + key).update(upd).then(function() {
+    closePayModal();
+    // Para js/panel-fidelidad.js: el sello se pide al servidor (docs/contratos.md › Panel)
+    if (marcarCompletada) document.dispatchEvent(new CustomEvent('nexo:cita-completada', { detail: { clave: key, cita: Object.assign({}, a, upd) } }));
+  }).catch(function() {
     closePayModal();
     alertaPedir({ titulo: 'No se pudo guardar el pago', texto: 'Revisa tu conexión e inténtalo de nuevo.', si: 'Reintentar', no: 'Cerrar',
       alConfirmar: function() { savePayment(key, metodo, marcarCompletada); } });
@@ -3654,5 +3658,7 @@ function webSave() {
   window.addEventListener('pageshow', function (e) { if (e.persisted) comprobar(); });
 })();
 </script>
+<!-- Base común: archivo de la tarea 3 (docs/plan.md) -->
+<script src="js/panel-fidelidad.js" defer></script>
 </body>
 </html>

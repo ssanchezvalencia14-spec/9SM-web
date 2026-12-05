@@ -1,2 +1,8 @@
 node_modules/
 .vercel/
+test-results/
+playwright-report/
+*-debug.log
+evidencia/
+.firebase-pruebas.json
+.puertos.local.json

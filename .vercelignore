@@ -1,0 +1,13 @@
+pruebas/
+firebase.json
+playwright.config.mjs
+AGENTS.md
+test-results/
+playwright-report/
+*-debug.log
+docs/
+evidencia/
+.firebase-pruebas.json
+.puertos.local.json
+playwright.pantallas.config.mjs
+herramientas/
