@@ -5,6 +5,8 @@
  *   { evento: 'nueva' | 'cancelada', claves: ['-Pxx', ...] }
  */
 const c = require('./_comun');
+const a = require('./_avisos');
+const { RUTAS } = require('./_modelo');
 
 module.exports = async function(req, res) {
   if (c.cors(req, res)) return;
@@ -45,6 +47,7 @@ async function procesar(evento, clavesIn) {
     const serie = citas.length > 1 ? ' (y ' + (citas.length - 1) + ' más de la serie)' : '';
 
     if (evento === 'nueva') {
+      await anotarReserva(citas);
       await c.enviarABarbero(p.barber, {
         titulo: 'Nueva cita: ' + (p.nombre || 'Cliente'),
         texto: (p.service || 'Servicio') + ' · ' + cuando + serie,
@@ -59,9 +62,11 @@ async function procesar(evento, clavesIn) {
           url: '/panel-barbero.html', tag: 'cita-' + p._k
         });
       }
-      // El cliente se entera siempre (si la canceló él, como confirmación)
+      // El cliente se entera siempre (si la canceló él, como confirmación): en
+      // los celulares de la cita y en los de su cuenta, sin repetir ninguno
       for (const cita of citas) {
-        await c.enviarA('pushSubs/citas/' + cita._k, {
+        await a.avisarDeCita(cita._k, cita, {
+          tipo: 'cancelada',
           titulo: porCliente ? 'Cancelaste tu cita' : 'Tu cita fue cancelada',
           texto: (porCliente ? 'La del ' : 'La barbería canceló tu cita del ') + c.fechaTxt(cita.date) + ' a las ' + c.punto(c.hora12(cita.time)) + ' Puedes reservar otra en 9sm.site.',
           url: '/', tag: 'cita-' + cita._k
@@ -70,5 +75,18 @@ async function procesar(evento, clavesIn) {
       }
     }
     return citas.length;
+  }
+}
+
+/* Guarda el día de la última reserva de cada cuenta, para «ya toca corte» */
+async function anotarReserva(citas) {
+  const uids = new Set(citas.map(function(cita) { return cita.uid; }).filter(a.uidValido));
+  for (const uid of uids) {
+    try {
+      if (!(await a.existe(uid))) continue;
+      const hoy = a.dia(Date.now());
+      await c.db().ref(RUTAS.estado(uid) + '/ultimaReserva').transaction(function(v) { return v > hoy ? v : hoy; });
+      await a.sigue(uid);
+    } catch (e) { console.error('api/avisar, última reserva de ' + uid + ':', e); }
   }
 }

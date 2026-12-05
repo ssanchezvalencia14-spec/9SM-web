@@ -1,3 +1,22 @@
 /* Estilos de js/avisos.js. Se cargan con Nexo.cargarCss('css/avisos.css') desde ese archivo,
  * no desde index.html, para no frenar la primera carga. Usa los tokens de
  * diseno/tokens.css. */
+.avisos { overflow-wrap: break-word; }
+.avisos p.row, #montajeAvisosReserva p.row { margin: 0; }
+.avisos__nota { margin-top: var(--space-3); }
+.avisos__apagar { margin-top: var(--space-2); }
+#avisosEquipo { margin-bottom: var(--space-4); }
+
+/* Con texto grande o pantalla angosta, la etiqueta baja de línea */
+.avisos__aviso { flex-wrap: wrap; width: 100%; text-align: left; }
+.avisos__aviso > .row__main { flex: 1 1 12rem; min-width: 0; overflow-wrap: anywhere; }
+.avisos__aviso > .badge { margin-left: auto; }
+.avisos__aviso .avisos__fecha { font-size: var(--text-footnote); line-height: var(--leading-footnote); }
+/* Solo para lectores de pantalla */
+.avisos__oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.avisos .btn--block { height: auto; white-space: normal; }
+
+/* Cita confirmada */
+#montajeAvisosReserva { margin-top: var(--space-3); overflow-wrap: anywhere; }
+#montajeAvisosReserva .avisos__nota:first-child { margin-top: 0; }
+#bAvisarBtn[hidden] { display: none; }
