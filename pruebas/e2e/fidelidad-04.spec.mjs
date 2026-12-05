@@ -1,6 +1,7 @@
 import { test, expect, entrarAlPanel } from './base.mjs';
 import { reiniciar, leer, escribir, tokenBarbero } from '../datos.mjs';
-import { carla, carlaConSellos, citaDeCarla, citaSinCuenta, fidelidad } from '../datos-fidelidad.mjs';
+import { carla, carlaConSellos, citaDeCarla, citaSinCuenta, fidelidad, sellarEnOtraInstancia, CLIENTES } from '../datos-fidelidad.mjs';
+import { cuentaDe } from '../datos.mjs';
 
 test('fidelidad-04 · completar, cancelar o repetir el pago no duplica sellos ni premios', async ({ page, request }) => {
   await reiniciar({
@@ -9,8 +10,12 @@ test('fidelidad-04 · completar, cancelar o repetir el pago no duplica sellos ni
       '-CitaCarlaPend': citaDeCarla({ time: '17:00' }),
       '-CitaCarlaCanc': citaDeCarla({ time: '18:00', status: 'cancelled' }),
       '-CitaAnonima01': citaSinCuenta({ status: 'done' }),
+      '-CitaNico00005': citaDeCarla({ time: '19:00', nombre: 'Nico Nuevo', uid: CLIENTES.nico.uid, status: 'done' }),
     },
-    cuentas: { [carla.uid]: carlaConSellos(4) },
+    cuentas: {
+      [carla.uid]: carlaConSellos(4),
+      [CLIENTES.nico.uid]: { ...cuentaDe('nico'), tarjeta: { sellos: 4, ciclo: 1, total: 4, actualizado: 0 } },
+    },
   });
   const tok = await tokenBarbero();
 
@@ -24,6 +29,21 @@ test('fidelidad-04 · completar, cancelar o repetir el pago no duplica sellos ni
   expect(await leer(`cuentas/${carla.uid}/tarjeta`)).toMatchObject({ sellos: 5, total: 5 });
   expect(Object.keys(await leer(`cuentas/${carla.uid}/premios`))).toHaveLength(1);
   expect(Object.values(await leer(`cuentas/${carla.uid}/avisos`)).map((a) => a.tipo).sort()).toEqual(['premio', 'sello']);
+
+  // Tres instancias distintas (procesos aparte, sin el Map del servidor) más el
+  // servidor, a la vez: solo la transacción decide. Un sello, un premio, y todas
+  // responden con el premio que quedó guardado
+  const nico = CLIENTES.nico.uid;
+  const varias = await Promise.all([
+    sellarEnOtraInstancia('-CitaNico00005'), sellarEnOtraInstancia('-CitaNico00005'), sellarEnOtraInstancia('-CitaNico00005'),
+    fidelidad(request, 'sellar', { clave: '-CitaNico00005' }, tok).then((r) => r.cuerpo),
+  ]);
+  expect(varias.filter((r) => !r.yaEstaba)).toHaveLength(1);
+  const guardado = await leer(`cuentas/${nico}/premios/-CitaNico00005`);
+  for (const r of varias) expect(r).toMatchObject({ ok: true, sello: { numero: 5, ciclo: 1 }, premio: { id: '-CitaNico00005', tipo: guardado.tipo, vence: guardado.vence } });
+  expect(await leer(`cuentas/${nico}/tarjeta`)).toMatchObject({ sellos: 5, total: 5 });
+  expect(Object.keys(await leer(`cuentas/${nico}/sellos`))).toEqual(['-CitaNico00005']);
+  expect(Object.values(await leer(`cuentas/${nico}/avisos`)).map((a) => a.tipo).sort()).toEqual(['premio', 'sello']);
 
   // Estados que no dan sello
   expect((await fidelidad(request, 'sellar', { clave: '-CitaCarlaPend' }, tok)).status).toBe(409);

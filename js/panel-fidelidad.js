@@ -150,17 +150,28 @@
       + '<span><strong>' + esc(nombrePremio(p.tipo)) + '</strong> usado</span></p>';
   }
 
+  /* Valor sugerido con el premio: descuento sobre el precio de lista, corte
+     gratis en 0. Sirve al usarlo y al reabrir la hoja con el premio ya puesto. */
+  function sugerirMonto(cita, tipo) {
+    var monto = document.getElementById('payMonto');
+    if (!monto || !cita) return;
+    if (Number(cita.paidAmount) > 0) return;   // ya se registró un valor: se respeta
+    var lista = window.servicePrice ? window.servicePrice(cita.service, cita.barber) : 0;
+    if (tipo === 'corteGratis') monto.value = 0;
+    else if (DESCUENTO[tipo] && lista) monto.value = Math.round(lista * (100 - DESCUENTO[tipo]) / 100);
+  }
+
   function abrirPago(clave, cita, completar) {
     pago = { clave: clave, cita: cita, completar: !!completar };
     botonesPago(true);
     if (!cita || !cita.uid) { pintarPremios(''); return; }
-    if (cita.premio) { pintarPremios(filaUsado(cita.premio)); return; }
+    if (cita.premio) { pintarPremios(filaUsado(cita.premio)); sugerirMonto(cita, cita.premio.tipo); return; }
     if (!completar) { pintarPremios(''); return; }
     pintarPremios('<p class="fid-premios__titulo">Premios del cliente</p><p class="fid-premios__nota">Buscando premios…</p>');
     var yo = pago;
     llamar('premios', { clave: clave }).then(function(r) {
       if (pago !== yo) return;
-      if (r.premioCita) { pintarPremios(filaUsado(r.premioCita)); return; }
+      if (r.premioCita) { yo.cita.premio = r.premioCita; pintarPremios(filaUsado(r.premioCita)); sugerirMonto(yo.cita, r.premioCita.tipo); return; }
       if (!r.premios || !r.premios.length) { pintarPremios(''); return; }
       pintarPremios('<p class="fid-premios__titulo">Premios de ' + esc(r.cliente && r.cliente.nombre || 'el cliente') + '</p>'
         + '<p class="fid-premios__nota">Uno por cita. Úsalo antes de elegir cómo pagó.</p>'
@@ -186,17 +197,17 @@
       if (pago !== yo) return;
       yo.cita.premio = r.premio;
       pintarPremios(filaUsado(r.premio));
-      // Valor sugerido: descuento sobre el precio de lista; corte gratis en 0
-      var monto = document.getElementById('payMonto');
-      var lista = window.servicePrice ? window.servicePrice(yo.cita.service, yo.cita.barber) : 0;
-      if (r.premio.tipo === 'corteGratis') monto.value = 0;
-      else if (DESCUENTO[r.premio.tipo] && lista) monto.value = Math.round(lista * (100 - DESCUENTO[r.premio.tipo]) / 100);
+      sugerirMonto(yo.cita, r.premio.tipo);
       botonesPago(true);
+      // El botón «Usar» ya no existe: el foco pasa al siguiente paso
+      var sig = document.getElementById('payEfectivo');
+      if (sig) sig.focus();
     }).catch(function(e) {
       if (pago !== yo) return;
       botonesPago(true);
       caja.querySelectorAll('button[data-premio]').forEach(function(b) { b.disabled = false; });
       boton.classList.remove('is-loading'); boton.textContent = 'Usar';
+      boton.focus();
       var err = caja.querySelector('.fid-premios__error');
       if (err) { err.textContent = e.message || 'No se pudo usar el premio'; err.hidden = false; }
     });
@@ -239,13 +250,13 @@
     var host = document.getElementById('fidSorteos');
     host.innerHTML = SORTEOS.map(function(s) {
       var tabla = (cfg.sorteos && cfg.sorteos[s[0]]) || {};
-      return '<fieldset class="card fid-sorteo" data-sorteo="' + s[0] + '"><legend class="fid-sorteo__titulo">' + s[1] + '</legend>'
+      return '<fieldset class="fid-sorteo" data-sorteo="' + s[0] + '"><legend class="list-header fid-sorteo__titulo">' + s[1] + '</legend><div class="card">'
         + Object.keys(PREMIOS).map(function(t) {
           var id = 'fid-' + s[0] + '-' + t;
           return '<div class="fid-fila"><label for="' + id + '">' + PREMIOS[t] + '</label>'
             + '<div class="field__control fid-fila__control"><input class="field__input" type="number" inputmode="numeric" min="0" max="100" step="1" id="' + id + '" data-tipo="' + t + '" value="' + (Number(tabla[t]) || 0) + '"><span class="field__suffix">%</span></div></div>';
         }).join('')
-        + '<p class="fid-suma" aria-live="polite"></p></fieldset>';
+        + '<p class="fid-suma" aria-live="polite"></p></div></fieldset>';
     }).join('');
     document.getElementById('fidVence').value = cfg.venceDias || 60;
     var quien = cfg.actualizadoPor && cfg.actualizadoPor !== 'inicial'
@@ -343,9 +354,9 @@
         var e = ESTADOS[b.estado] || ESTADOS.sinCuenta;
         var accion = b.estado === 'sinAcceso'
           ? '<button class="btn btn--tinted btn--small" type="button" data-acceso="' + esc(b.id) + '">Dar acceso</button>' : '';
-        return '<li class="row" data-acceso-fila="' + esc(b.id) + '"><span class="row__main"><span class="row__title">' + esc(b.nombre) + '</span>'
+        return '<li class="row fid-acceso" data-acceso-fila="' + esc(b.id) + '"><span class="row__main"><span class="row__title">' + esc(b.nombre) + '</span>'
           + '<span class="row__subtitle">' + esc(b.correo) + '</span></span>'
-          + '<span class="appt__side"><span class="badge ' + e[0] + '"><svg class="icon" aria-hidden="true"><use href="#' + e[1] + '"/></svg>' + e[2] + '</span>' + accion + '</span></li>';
+          + '<span class="fid-acceso__lado"><span class="badge ' + e[0] + '"><svg class="icon" aria-hidden="true"><use href="#' + e[1] + '"/></svg>' + e[2] + '</span>' + accion + '</span></li>';
       }).join('');
     }).catch(function(e) {
       host.innerHTML = '<li class="row"><span class="row__main"><span class="row__title t-secondary">' + esc(e.message || 'No se pudo revisar el acceso') + '</span></span></li>';

@@ -101,7 +101,7 @@ async function sellarCita(clave) {
   if (cita.status !== 'done') throw Falla(409, 'La cita todavía no está completada');
   const uid = uidDe(cita);
   if (!uid) return { ok: true, sinCuenta: true };
-  if (cita.premio && cita.premio.tipo === 'corteGratis') {
+  if (cita.premio && cita.premio.tipo === 'corteGratis' && await premioCanjeadoEn(uid, cita.premio.id, clave)) {
     await marcarCita(clave, { sinSello: 'corteGratis' });
     return { ok: true, sinSello: 'corteGratis' };
   }
@@ -154,6 +154,15 @@ async function sellarCita(clave) {
   return { ok: true, sello: sello, premio: premio };
 }
 
+/* El corte gratis solo quita el sello si de verdad se canjeó en esta cita: un
+   barbero puede escribir bookings/{clave}/premio directo en la base, pero no
+   cuentas/{uid}/premios (solo el servidor) */
+async function premioCanjeadoEn(uid, id, clave) {
+  if (typeof id !== 'string' || !CLAVE.test(id)) return false;
+  const p = (await c.db().ref(m.RUTAS.premios(uid) + '/' + id).once('value')).val();
+  return !!(p && p.estado === 'canjeado' && p.citaCanje === clave && p.tipo === 'corteGratis');
+}
+
 /* Deja en la cita lo que pasó con su sello, para que el panel lo muestre y
    sepa qué citas completadas siguen sin sello (docs/datos.md › Cita › sello) */
 function marcarCita(clave, valor) {
@@ -177,7 +186,8 @@ async function premios(datos) {
   const lista = [];
   const vencidos = {};
   for (const id of Object.keys(todos)) {
-    const p = todos[id];
+    let p = todos[id];
+    if (p && p.estado === 'canjeado') p = await liberarSiCancelada(uid, id, p);
     if (!p || p.estado !== 'disponible') continue;
     if (!(p.vence > ahora)) { vencidos[id + '/estado'] = 'vencido'; continue; }
     lista.push({ id: id, tipo: p.tipo, vence: p.vence });
@@ -186,6 +196,27 @@ async function premios(datos) {
   lista.sort(function(a, b) { return a.vence - b.vence; });
   const perfil = (await c.db().ref(m.RUTAS.perfil(uid) + '/nombre').once('value')).val();
   return { ok: true, cliente: { nombre: c.corto(perfil) || primerNombre(cita) }, premios: lista, premioCita: cita.premio || null };
+}
+
+/* Un premio usado en una cita que después se canceló (por el panel, por la
+   web o por la cuenta) vuelve a estar disponible: el cliente no recibió el
+   servicio. Se revisa al listar o canjear, así sirve para todos los caminos
+   que cancelan una cita sin tocarlos. Devuelve el premio como queda. */
+async function liberarSiCancelada(uid, id, p) {
+  if (!p.citaCanje || !CLAVE.test(String(p.citaCanje))) return p;
+  const clave = p.citaCanje;
+  const estado = (await c.db().ref('bookings/' + clave + '/status').once('value')).val();
+  if (estado !== 'cancelled') return p;
+  const r = await c.db().ref(m.RUTAS.premios(uid) + '/' + id).transaction(function(x) {
+    if (!x) return x;
+    if (x.estado !== 'canjeado' || x.citaCanje !== clave) return;   // ya cambió: no se toca
+    x.estado = 'disponible';
+    x.liberado = { cita: clave, ts: Date.now() };
+    delete x.canjeadoEn; delete x.canjeadoPor; delete x.citaCanje;
+    return x;
+  }, undefined, false);
+  await c.db().ref('bookings/' + clave + '/premio').transaction(function(x) { return x && x.id === id ? null : x; });
+  return r.snapshot.val();
 }
 
 /* ── canjear ── */
@@ -197,8 +228,9 @@ async function canjear(datos, quien) {
   const uid = uidDe(cita);
   if (!uid) throw Falla(404, 'Esta cita no es de un cliente con cuenta');
   const ref = c.db().ref(m.RUTAS.premios(uid) + '/' + id);
-  const p = (await ref.once('value')).val();
+  let p = (await ref.once('value')).val();
   if (!p) throw Falla(404, 'Ese premio no es de este cliente');
+  if (p.estado === 'canjeado' && p.citaCanje !== clave) p = await liberarSiCancelada(uid, id, p);
   const premio = { id: id, tipo: p.tipo };
 
   // 1. La cita: pendiente y sin otro premio
@@ -308,3 +340,7 @@ async function personal(datos) {
   }
   return { ok: true, barbero: r.fila };
 }
+
+/* Solo para pruebas: sellar sin el Map de esta instancia, como lo haría otra
+   instancia de Vercel (pruebas/e2e/fidelidad-04). */
+module.exports._sellarCita = sellarCita;

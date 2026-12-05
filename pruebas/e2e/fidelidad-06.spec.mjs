@@ -75,3 +75,29 @@ test('fidelidad-06 · canje: uno por cita, una sola vez, sin vencer y del mismo 
   expect(await leer(`cuentas/${carla.uid}/sellos/-CitaCarla0A05`)).toBeNull();
   expect(await leer('bookings/-CitaCarla0A05/sello')).toMatchObject({ sinSello: 'corteGratis' });
 });
+
+test('fidelidad-06 · un corte gratis escrito a mano no quita el sello y un premio de una cita cancelada vuelve', async ({ request }) => {
+  await reiniciar({
+    citas: {
+      '-CitaCarlaMano': citaDeCarla({ time: '09:00', status: 'done', premio: { id: '-Inventado', tipo: 'corteGratis' } }),
+      '-CitaCarla0A06': citaDeCarla({ time: '19:30' }),
+      '-CitaCarla0A07': citaDeCarla({ time: '20:00' }),
+    },
+    cuentas: { [carla.uid]: carlaConSellos(3, { premios: { '-PremioCancel': premio('mascarilla') } }) },
+  });
+  const tok = await tokenBarbero();
+  // Un barbero puede escribir bookings/{clave}/premio en la base, pero eso no quita el sello
+  expect((await fidelidad(request, 'sellar', { clave: '-CitaCarlaMano' }, tok)).cuerpo).toMatchObject({ ok: true, sello: { numero: 4 } });
+  expect(await leer(`cuentas/${carla.uid}/tarjeta/sellos`)).toBe(4);
+
+  // Premio usado en una cita que luego se cancela: vuelve a estar disponible
+  expect((await fidelidad(request, 'canjear', { clave: '-CitaCarla0A06', premio: '-PremioCancel' }, tok)).status).toBe(200);
+  expect((await fidelidad(request, 'premios', { clave: '-CitaCarla0A07' }, tok)).cuerpo.premios).toEqual([]);
+  await escribir('bookings/-CitaCarla0A06/status', 'cancelled');
+  const lista = await fidelidad(request, 'premios', { clave: '-CitaCarla0A07' }, tok);
+  expect(lista.cuerpo.premios.map((p) => p.id)).toEqual(['-PremioCancel']);
+  expect(await leer(`cuentas/${carla.uid}/premios/-PremioCancel`)).toMatchObject({ estado: 'disponible', liberado: { cita: '-CitaCarla0A06' } });
+  expect(await leer(`cuentas/${carla.uid}/premios/-PremioCancel/citaCanje`)).toBeNull();
+  expect(await leer('bookings/-CitaCarla0A06/premio')).toBeNull();
+  expect((await fidelidad(request, 'canjear', { clave: '-CitaCarla0A07', premio: '-PremioCancel' }, tok)).cuerpo).toEqual({ ok: true, premio: { id: '-PremioCancel', tipo: 'mascarilla' } });
+});

@@ -98,6 +98,7 @@ Solo lo escribe el propio cliente con sesión de Google. Si falta `perfil`, la c
 | `creado`, `vence` | ms | `vence = creado + venceDias` (60 días al empezar) |
 | `estado` | texto | `disponible`, `canjeado`, `vencido` |
 | `canjeadoEn`, `canjeadoPor`, `citaCanje` | ms, id de barbero, clave | al canjear |
+| `liberado` | `{ cita, ts }` | si la cita del canje se canceló, el premio vuelve a `disponible` (se revisa al listar o canjear) |
 | `tabla` | objeto | porcentajes con los que se sorteó (para que el resultado no cambie ni se discuta) |
 
 El id del premio es la clave de la cita que dio el sello. El sorteo se hace una sola vez en el servidor y se guarda: recargar no cambia el premio. Se canjea una sola vez (transacción `disponible` → `canjeado`). Uno por cita y no se acumulan: una cita lleva como mucho un premio.

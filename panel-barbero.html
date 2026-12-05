@@ -54,12 +54,20 @@
     .fid-premio--usado span { color: var(--label); }
     .fid-aviso { position: fixed; z-index: 95; left: var(--space-3); right: var(--space-3); bottom: calc(var(--tabbar-h) + var(--space-5) + var(--safe-bottom)); display: flex; justify-content: center; pointer-events: none; }
     .fid-aviso .notice { pointer-events: auto; width: 100%; max-width: 520px; align-items: center; background: var(--material-thick); -webkit-backdrop-filter: var(--material-blur); backdrop-filter: var(--material-blur); box-shadow: var(--shadow-3, 0 8px 28px rgba(0,0,0,.18)); }
-    .fid-aviso .notice--success { background: var(--green-fill); }
+    /* Fondo opaco: el color de estado va encima del material, sin dejar ver lo de abajo */
+    .fid-aviso .notice--success { background: linear-gradient(var(--green-fill), var(--green-fill)), var(--bg-grouped-secondary, var(--bg-secondary, #fff)); }
+    .fid-aviso .notice--error { background: linear-gradient(var(--red-fill), var(--red-fill)), var(--bg-grouped-secondary, var(--bg-secondary, #fff)); }
+    .fid-aviso .notice--warning { background: linear-gradient(var(--orange-fill), var(--orange-fill)), var(--bg-grouped-secondary, var(--bg-secondary, #fff)); }
+    .fid-aviso .notice--info { background: var(--bg-grouped-secondary, var(--bg-secondary, #fff)); }
     .fid-aviso .notice .icon-btn { flex: none; }
     @media (min-width: 1024px) { .fid-aviso { bottom: var(--space-6); } }
     .fid-sorteos { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
-    .fid-sorteo { margin: 0; border: 0; display: grid; gap: var(--space-2); }
-    .fid-sorteo__titulo { padding: 0; font-weight: 600; font-size: var(--text-headline); margin-bottom: var(--space-1); }
+    .fid-sorteo { margin: 0; padding: 0; border: 0; min-width: 0; }
+    .fid-sorteo__titulo { float: left; width: 100%; padding: 0; }
+    .fid-sorteo .card { clear: both; display: grid; gap: var(--space-2); }
+    .fid-acceso { flex-wrap: wrap; row-gap: var(--space-2); }
+    .fid-acceso .row__main { flex: 1 1 200px; }
+    .fid-acceso__lado { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
     .fid-fila { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: 44px; }
     .fid-fila label { font-size: var(--text-body); }
     .fid-fila__control { width: 116px; flex: none; }

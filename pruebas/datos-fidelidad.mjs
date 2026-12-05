@@ -1,7 +1,9 @@
 /* Datos y ayudas de las pruebas de fidelidad (tarea 3): flujos fidelidad-NN
  * de docs/pruebas/flujos.md. Usa las piezas comunes de pruebas/datos.mjs. */
 import { cita, fecha, cuentaDe, CLIENTES, BARBEROS, FIDELIDAD_INICIAL } from './datos.mjs';
-import { WEB, ACCESO, CLAVE_BARBERO } from './entorno.mjs';
+import { WEB, ACCESO, CLAVE_BARBERO, PUERTOS, PROYECTO, RAIZ } from './entorno.mjs';
+import { execFile } from 'node:child_process';
+import path from 'node:path';
 
 const DIA = 24 * 3600e3;
 export const carla = CLIENTES.carla;
@@ -55,3 +57,12 @@ export async function crearCuentaBarbero(correo) {
 }
 
 export { BARBEROS, CLIENTES, FIDELIDAD_INICIAL, fecha, cita };
+
+/* Sella una cita desde otro proceso de Node, como otra instancia de Vercel:
+   sin el Map de pedidos en curso del servidor local, solo con la transacción */
+export function sellarEnOtraInstancia(clave) {
+  const codigo = `require(${JSON.stringify(path.join(RAIZ, 'api', 'fidelidad.js'))})._sellarCita(process.env.CLAVE_CITA)
+    .then((r) => { console.log(JSON.stringify(r)); process.exit(0); }, (e) => { console.error(e.message); process.exit(1); });`;
+  const env = { ...process.env, FIREBASE_DATABASE_EMULATOR_HOST: '127.0.0.1:' + PUERTOS.base, FIREBASE_AUTH_EMULATOR_HOST: '127.0.0.1:' + PUERTOS.acceso, GCLOUD_PROJECT: PROYECTO, CLAVE_CITA: clave };
+  return new Promise((ok, mal) => execFile(process.execPath, ['-e', codigo], { env, cwd: RAIZ }, (e, out, err) => (e ? mal(new Error(err || e.message)) : ok(JSON.parse(out.trim().split('\n').pop())))));
+}
