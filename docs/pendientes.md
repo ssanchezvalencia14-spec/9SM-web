@@ -5,7 +5,7 @@
 | id | Pendiente | Dueño | Estado |
 |---|---|---|---|
 | P04 | Activar acceso con Google en Firebase y autorizar `9sm.site`. Va **después** de aplicar las reglas nuevas: con las de hoy, cualquier sesión tiene permisos de barbero | Persona de 9SM | abierto |
-| P28 | Las reglas de producción dan permisos de barbero a cualquier sesión. Comprobar si hoy se pueden crear cuentas de correo y clave con la clave pública; si se puede, ya hay exposición antes de publicar | Orquestador | abierto, sin comprobar, entra en P11 |
+| P28 | Las reglas de producción dan permisos de barbero a cualquier sesión. Comprobar si hoy se pueden crear cuentas de correo y clave con la clave pública; si se puede, ya hay exposición antes de publicar | Orquestador | abierto. 2026-12-05: captura de la consola con Google y correo y clave habilitados antes de publicar. Se recomendó desactivar la creación de cuentas (Authentication, Configuración, Acciones del usuario) hasta aplicar las reglas nuevas; la web publicada no crea cuentas. Falta confirmación |
 | P10 | Publicar en este orden: publicar, correr la herramienta del personal (primero sin `--aplicar`), aplicar reglas. Si no, el panel queda vacío. Detalle en `docs/publicar.md` | Orquestador | abierto |
 | P03 | La tabla `clients` permite escritura sin sesión (`database.rules.json`) | Orquestador | corregido en la PR #19, se aplica al publicar |
 | P11 | Revisión de seguridad (fase 5, paso 1) | Orquestador | abierto |
