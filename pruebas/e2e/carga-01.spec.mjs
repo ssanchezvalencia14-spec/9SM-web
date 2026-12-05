@@ -1,5 +1,6 @@
 /* La pantalla de carga: unos 2 s, una vez por visita, quieta con «menos
  * movimiento» y sin destapar una página a medio cargar. */
+import { devices } from '@playwright/test';
 import { test, expect } from './base.mjs';
 import { reiniciar } from '../datos.mjs';
 
@@ -33,9 +34,12 @@ async function retener(page) {
 
 test.beforeEach(async () => { await reiniciar(); });
 
-for (const [nombre, viewport] of [['celular', null], ['PC', { width: 1440, height: 900 }]]) {
+// El navegador lo pone el proyecto; del equipo solo se toma la pantalla y el tacto
+const { defaultBrowserType, ...escritorio } = devices['Desktop Chrome'];
+
+for (const [nombre, equipo] of [['celular', {}], ['PC', { ...escritorio, viewport: { width: 1440, height: 900 } }]]) test.describe(nombre, () => {
+  test.use(equipo);
   test(`carga-01 · en ${nombre}, modo oscuro, se va en unos 2 s y no repite al recargar`, async ({ page, context }) => {
-    if (viewport) await page.setViewportSize(viewport);
     await page.emulateMedia({ colorScheme: 'dark' });
     await cronometrar(page);
     await page.goto('/', { waitUntil: 'commit' });
@@ -63,7 +67,7 @@ for (const [nombre, viewport] of [['celular', null], ['PC', { width: 1440, heigh
     await expect(otra.locator('#carga')).toBeVisible();
     await otra.close();
   });
-}
+});
 
 test('carga-01 · si la página no ha cargado, la tormenta espera', async ({ page }) => {
   const soltar = await retener(page);
