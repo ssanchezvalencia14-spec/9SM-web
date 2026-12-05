@@ -82,8 +82,12 @@ test('fidelidad-06 · un corte gratis escrito a mano no quita el sello y un prem
       '-CitaCarlaMano': citaDeCarla({ time: '09:00', status: 'done', premio: { id: '-Inventado', tipo: 'corteGratis' } }),
       '-CitaCarla0A06': citaDeCarla({ time: '19:30' }),
       '-CitaCarla0A07': citaDeCarla({ time: '20:00' }),
+      '-CitaCarlaPaga': citaDeCarla({ time: '20:30', status: 'cancelled', paidAt: Date.now(), premio: { id: '-PremioDado', tipo: 'corteGratis' } }),
     },
-    cuentas: { [carla.uid]: carlaConSellos(3, { premios: { '-PremioCancel': premio('mascarilla') } }) },
+    cuentas: { [carla.uid]: carlaConSellos(3, { premios: {
+      '-PremioCancel': premio('mascarilla'),
+      '-PremioDado': premio('corteGratis', { estado: 'canjeado', citaCanje: '-CitaCarlaPaga', canjeadoPor: 'b1', canjeadoEn: Date.now() }),
+    } }) },
   });
   const tok = await tokenBarbero();
   // Un barbero puede escribir bookings/{clave}/premio en la base, pero eso no quita el sello
@@ -100,4 +104,7 @@ test('fidelidad-06 · un corte gratis escrito a mano no quita el sello y un prem
   expect(await leer(`cuentas/${carla.uid}/premios/-PremioCancel/citaCanje`)).toBeNull();
   expect(await leer('bookings/-CitaCarla0A06/premio')).toBeNull();
   expect((await fidelidad(request, 'canjear', { clave: '-CitaCarla0A07', premio: '-PremioCancel' }, tok)).cuerpo).toEqual({ ok: true, premio: { id: '-PremioCancel', tipo: 'mascarilla' } });
+  // Si la cita alcanzó a pagarse antes de cancelarla, el servicio se dio: el premio no vuelve
+  expect(await leer(`cuentas/${carla.uid}/premios/-PremioDado/estado`)).toBe('canjeado');
+  expect(await leer('bookings/-CitaCarlaPaga/premio')).toMatchObject({ id: '-PremioDado' });
 });

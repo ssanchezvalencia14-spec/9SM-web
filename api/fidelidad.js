@@ -200,13 +200,14 @@ async function premios(datos) {
 
 /* Un premio usado en una cita que después se canceló (por el panel, por la
    web o por la cuenta) vuelve a estar disponible: el cliente no recibió el
-   servicio. Se revisa al listar o canjear, así sirve para todos los caminos
-   que cancelan una cita sin tocarlos. Devuelve el premio como queda. */
+   servicio. Si la cita alcanzó a pagarse (paidAt), el servicio se dio y el
+   premio no vuelve. Se revisa al listar o canjear, así sirve para todos los
+   caminos que cancelan una cita sin tocarlos. Devuelve el premio como queda. */
 async function liberarSiCancelada(uid, id, p) {
   if (!p.citaCanje || !CLAVE.test(String(p.citaCanje))) return p;
   const clave = p.citaCanje;
-  const estado = (await c.db().ref('bookings/' + clave + '/status').once('value')).val();
-  if (estado !== 'cancelled') return p;
+  const cita = (await c.db().ref('bookings/' + clave).once('value')).val();
+  if (!cita || cita.status !== 'cancelled' || cita.paidAt) return p;
   const r = await c.db().ref(m.RUTAS.premios(uid) + '/' + id).transaction(function(x) {
     if (!x) return x;
     if (x.estado !== 'canjeado' || x.citaCanje !== clave) return;   // ya cambió: no se toca
@@ -231,6 +232,7 @@ async function canjear(datos, quien) {
   let p = (await ref.once('value')).val();
   if (!p) throw Falla(404, 'Ese premio no es de este cliente');
   if (p.estado === 'canjeado' && p.citaCanje !== clave) p = await liberarSiCancelada(uid, id, p);
+  if (!p) throw Falla(404, 'Ese premio no es de este cliente');
   const premio = { id: id, tipo: p.tipo };
 
   // 1. La cita: pendiente y sin otro premio
