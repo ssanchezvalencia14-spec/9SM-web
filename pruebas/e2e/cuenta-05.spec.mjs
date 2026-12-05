@@ -65,8 +65,12 @@ test('cuenta-05 · la primera reserva de una cuenta nueva guarda su WhatsApp', a
   await page.locator('#bSubmitBtn').click();
   await expect(page.locator('#bSuccess')).toBeVisible();
   await expect.poll(() => leer(`cuentas/${nico.uid}/perfil/whatsapp`)).toBe('3007778899');
-  // Al salir, lo que escribió tampoco queda para la siguiente persona
-  await page.evaluate(() => { closeBooking(); return window.Nexo.sesion.salir(); });
+  // Al salir, lo que escribió tampoco queda para la siguiente persona. Con otra
+  // reserva empezada, la hoja no se cierra
+  await page.evaluate(() => { openBooking(); return window.Nexo.sesion.salir(); });
+  await expect(page.locator('#montajeCuentaReserva')).toContainText('Entrar con Google');
+  await expect(page.locator('#bookingOverlay')).toBeVisible();
+  await page.evaluate(() => closeBooking());
   await irAConfirmar(page);
   await expect(page.locator('#b-nombre')).toHaveValue('');
   await expect(page.locator('#b-telefono')).toHaveValue('');

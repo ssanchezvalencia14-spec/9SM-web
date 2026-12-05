@@ -1,5 +1,5 @@
 import { test, expect, abrirWeb, entrarConGoogle } from './base.mjs';
-import { reiniciar, leer, CLIENTES } from '../datos.mjs';
+import { reiniciar, leer, escribir, cita, fecha, CLIENTES } from '../datos.mjs';
 import { abrirMiCuenta, alerta, citaEn, conCuentaDeCarla, hoja, irAConfirmar } from '../datos-cuenta.mjs';
 
 const { carla } = CLIENTES;
@@ -97,6 +97,8 @@ test('cuenta-08 · al volver de la entrada con redirección se abre Mi cuenta', 
 
 test('cuenta-08 · si Google recarga la página desde Confirmar, la reserva no se pierde', async ({ page }) => {
   await partida();
+  // Otra persona ya tiene la hora de la segunda semana
+  await escribir('bookings/-PruebaOcupada1', cita({ date: fecha(8), time: '10:00', nombre: 'Ana Prueba', telefono: '300 111 2233' }));
   await abrirWeb(page);
   await irAConfirmar(page);
   await page.evaluate(() => { bRecurPick('week'); bRecurPickCount(4); });
@@ -116,6 +118,7 @@ test('cuenta-08 · si Google recarga la página desde Confirmar, la reserva no s
   await expect(page.locator('#b-telefono')).toHaveValue('300 444 5566');
   await expect(page.locator('#b-nombre')).toHaveValue('Hijo de Carla');
   await expect(page.getByRole('radio', { name: 'Cada semana' })).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator('#bSubmitBtn')).toContainText('3 citas');
   await page.locator('#bSubmitBtn').click();
-  await expect(page.locator('#bSuccessTitle')).toHaveText('4 citas confirmadas');
+  await expect(page.locator('#bSuccessTitle')).toHaveText('3 citas confirmadas');
 });

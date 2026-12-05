@@ -353,7 +353,7 @@
     try {
       var d = bState.selDate;
       var escrito = {};
-      ['b-nombre', 'b-telefono'].forEach(function (id) { if ($(id).dataset.propio) escrito[id] = $(id).value; });
+      if (!$('bClientNew').hidden) ['b-nombre', 'b-telefono'].forEach(function (id) { if ($(id).dataset.propio && $(id).value) escrito[id] = $(id).value; });
       return { a: 'reserva', barbero: bState.selBarber, servicio: bState.selService, hora: bState.selTime, dia: [d.getFullYear(), d.getMonth(), d.getDate()],
         repetir: bRecur.every, veces: bRecur.count, escrito: escrito };
     } catch (e) { return null; }
@@ -363,9 +363,12 @@
       window.openBooking(r.servicio);
       bState.selBarber = r.barbero; bState.selTime = r.hora;
       bState.selDate = new Date(r.dia[0], r.dia[1], r.dia[2]);
+      bState.weekOffset = Math.max(0, Math.floor((bState.selDate - window.bGetMonday(0)) / (7 * 86400000)));
       window.bGoToView(3);
       window.bRecurPickCount(r.veces);
       window.bRecurPick(r.repetir);
+      // Con la agenda al día se vuelve a mirar qué fechas de la serie están libres
+      window.bLoadBookings().then(function () { if (enConfirmar()) window.bRecurPick(r.repetir); });
       Object.keys(r.escrito || {}).forEach(function (id) {
         $(id).value = r.escrito[id];
         $(id).dataset.propio = '1';
@@ -702,7 +705,8 @@
     });
   }
   function vaciarReserva() {
-    if ($('bSuccess') && !$('bSuccess').hidden && !$('bookingOverlay').hidden) window.closeBooking();
+    var confirmada = $('bSuccess') && !$('bSuccess').hidden && !$('bview-3').hidden && !$('bookingOverlay').hidden;
+    if (confirmada) window.closeBooking();
     ['b-nombre', 'b-telefono'].forEach(function (id) {
       var i = $(id);
       if (!i) return;
@@ -723,11 +727,11 @@
   /* Primera reserva de una cuenta sin WhatsApp: el de la reserva queda guardado */
   document.addEventListener('nexo:reserva', function (e) {
     var d = e.detail || {};
+    // La reserva ya quedó: lo que se escriba en la próxima vuelve a empezar
+    ['b-nombre', 'b-telefono'].forEach(function (id) { if ($(id)) delete $(id).dataset.propio; });
     if (!usuario) return;
     // Solo vale lo escrito en el formulario, no la tarjeta guardada en el navegador
     var escrito = !!($('bClientReturn') && $('bClientReturn').hidden);
-    // La reserva ya quedó: lo que se escriba en la próxima vuelve a empezar
-    ['b-nombre', 'b-telefono'].forEach(function (id) { if ($(id)) delete $(id).dataset.propio; });
     pedir(false).then(function (cuenta) {
       if (!cuenta) return null;
       var tel = digitos(d.telefono);
@@ -783,7 +787,11 @@
   // Solo aquí «sin usuario» es la respuesta de Google, no una espera agotada
   S.alCambiar(function (u) {
     var ultima = ultimaCuenta();
-    if (!u && !usuario && ultima) { olvidar(ultima, null); ultimaCuenta(null); }
+    if (!u && !usuario && ultima) {
+      olvidar(ultima, null); ultimaCuenta(null);
+      // La tarjeta de «cliente guardado» ya no tiene datos detrás: se vuelve al formulario
+      if (typeof window.getSavedClient === 'function' && !window.getSavedClient() && $('bClientReturn') && !$('bClientReturn').hidden) vaciarReserva();
+    }
     cambiarUsuario(u);
   });
   pintar();
