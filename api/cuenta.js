@@ -23,10 +23,17 @@ async function citasDe(uid) {
 
 /* El token sigue siendo válido hasta una hora después de borrar la cuenta:
    sin esto, otro celular con la sesión abierta podría volver a crearla. */
-async function existe(uid) {
+async function acceso(uid) {
   c.db();     // deja iniciada la aplicación de Firebase
-  try { await c.admin.auth().getUser(uid); return true; }
-  catch (e) { if (e && e.code === 'auth/user-not-found') return false; throw e; }
+  try { return await c.admin.auth().getUser(uid); }
+  catch (e) { if (e && e.code === 'auth/user-not-found') return null; throw e; }
+}
+
+/* Google puede quedar unido al acceso con clave de un barbero (esté ya o no en
+   la lista del personal): borrarlo dejaría al equipo sin panel */
+async function esDelEquipo(tok) {
+  const [lista, usuario] = await Promise.all([c.personal(tok), acceso(tok.uid)]);
+  return !!lista || !!(usuario && usuario.providerData.some(function(p) { return p.providerId === 'password'; }));
 }
 
 function publico(perfil) {
@@ -66,7 +73,7 @@ async function guardar(tok, datos, res) {
   const perfil = { nombre: nombre, correo: String(tok.email || '').slice(0, 120), whatsapp: numero, creado: antes.creado || ahora, actualizado: ahora };
   await ref.set(perfil);
   // Si la cuenta se borró mientras se guardaba, no queda nada suelto
-  if (!(await existe(tok.uid))) { await ref.remove(); return c.fallo(res, 401, 'Inicia sesión'); }
+  if (!(await acceso(tok.uid))) { await ref.remove(); return c.fallo(res, 401, 'Inicia sesión'); }
   return res.json({ ok: true, perfil: publico(perfil) });
 }
 
@@ -110,12 +117,10 @@ module.exports = async function(req, res) {
     if (!c.esCliente(tok)) return c.fallo(res, 403, 'Esta cuenta no es de cliente. Entra con Google.');
     // DELETE no exige que el acceso exista: así se puede terminar un borrado a medias
     if (req.method === 'DELETE') {
-      // Google puede quedar unido al acceso de un barbero con el mismo correo:
-      // borrarlo dejaría al equipo sin panel
-      if (await c.personal(tok)) return c.fallo(res, 403, 'Esta cuenta es del equipo de la barbería y no se borra desde aquí.');
+      if (await esDelEquipo(tok)) return c.fallo(res, 403, 'Esta cuenta también entra al panel y no se borra desde aquí. Pídelo en la barbería.');
       return await borrar(tok.uid, res);
     }
-    if (!(await existe(tok.uid))) return c.fallo(res, 401, 'Inicia sesión');
+    if (!(await acceso(tok.uid))) return c.fallo(res, 401, 'Inicia sesión');
     if (req.method === 'PUT') return await guardar(tok, c.cuerpo(req) || {}, res);
     return res.json(await leer(tok.uid));
   } catch (e) {

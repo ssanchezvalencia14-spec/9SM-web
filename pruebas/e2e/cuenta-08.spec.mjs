@@ -99,6 +99,8 @@ test('cuenta-08 · si Google recarga la página desde Confirmar, la reserva no s
   await partida();
   await abrirWeb(page);
   await irAConfirmar(page);
+  await page.evaluate(() => { bRecurPick('week'); bRecurPickCount(4); });
+  await page.locator('#b-nombre').fill('Hijo de Carla');
   const antes = await page.locator('#sum-date, #sum-time, #sum-service').allTextContents();
   // La ventana bloqueada: js/sesion.js se va a Google y la promesa no vuelve
   await page.evaluate(() => { window.Nexo.sesion.entrar = () => new Promise(() => {}); });
@@ -112,6 +114,8 @@ test('cuenta-08 · si Google recarga la página desde Confirmar, la reserva no s
   await expect(page.locator('#bview-3')).toBeVisible();
   expect(await page.locator('#sum-date, #sum-time, #sum-service').allTextContents()).toEqual(antes);
   await expect(page.locator('#b-telefono')).toHaveValue('300 444 5566');
+  await expect(page.locator('#b-nombre')).toHaveValue('Hijo de Carla');
+  await expect(page.getByRole('radio', { name: 'Cada semana' })).toHaveAttribute('aria-checked', 'true');
   await page.locator('#bSubmitBtn').click();
-  await expect(page.locator('#bSuccess')).toBeVisible();
+  await expect(page.locator('#bSuccessTitle')).toHaveText('4 citas confirmadas');
 });

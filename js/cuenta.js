@@ -22,6 +22,7 @@
 
   var MIN_CANCELAR = 60;           // el mismo plazo que api/cancelar
   var HISTORIAL_VISIBLE = 5;
+  var ULTIMA = '9sm_cuenta_uid';    // quién usó este navegador por última vez
   var VOLVER = '9sm_cuenta_volver'; // la entrada con redirección recarga la página
   var DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
   var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -181,7 +182,8 @@
     +       '<div class="field" id="cuentaTelCampo"><label class="field__label" for="cuenta-whatsapp">WhatsApp</label><div class="field__control"><span class="field__suffix">+57</span><input class="field__input" id="cuenta-whatsapp" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="300 123 4567" aria-describedby="cuenta-whatsapp-error"></div><p class="field__error" id="cuenta-whatsapp-error" hidden>' + icono('alert') + '<span></span></p></div>'
     +     '</div>'
     +     '<div class="cuenta__acciones"><button class="btn btn--plain btn--block" type="button" id="cuentaPerfilCancelar">Cancelar</button>'
-    +     '<button class="btn btn--plain btn--block" type="button" id="cuentaPerfilSalir">Cerrar sesión</button></div>'
+    +     '<button class="btn btn--plain btn--block" type="button" id="cuentaPerfilSalir">Cerrar sesión</button>'
+    +     '<button class="btn btn--plain btn--destructive btn--block" type="button" id="cuentaPerfilBorrar">Borrar mi cuenta</button></div>'
     +   '</form>'
     +   '<div id="cuentaPrincipal" hidden>'
     +     '<h3 class="t-large-title cuenta__saludo" id="cuentaSaludo" tabindex="-1"></h3>'
@@ -350,7 +352,10 @@
   function reservaElegida() {
     try {
       var d = bState.selDate;
-      return { a: 'reserva', barbero: bState.selBarber, servicio: bState.selService, hora: bState.selTime, dia: [d.getFullYear(), d.getMonth(), d.getDate()] };
+      var escrito = {};
+      ['b-nombre', 'b-telefono'].forEach(function (id) { if ($(id).dataset.propio) escrito[id] = $(id).value; });
+      return { a: 'reserva', barbero: bState.selBarber, servicio: bState.selService, hora: bState.selTime, dia: [d.getFullYear(), d.getMonth(), d.getDate()],
+        repetir: bRecur.every, veces: bRecur.count, escrito: escrito };
     } catch (e) { return null; }
   }
   function volverAReserva(r) {
@@ -359,6 +364,14 @@
       bState.selBarber = r.barbero; bState.selTime = r.hora;
       bState.selDate = new Date(r.dia[0], r.dia[1], r.dia[2]);
       window.bGoToView(3);
+      window.bRecurPickCount(r.veces);
+      window.bRecurPick(r.repetir);
+      Object.keys(r.escrito || {}).forEach(function (id) {
+        $(id).value = r.escrito[id];
+        $(id).dataset.propio = '1';
+        $('bClientReturn').hidden = true;
+        $('bClientNew').hidden = false;
+      });
     } catch (e) { console.error('No se pudo recuperar la reserva:', e); }
   }
   function volverDeGoogle() {
@@ -417,6 +430,14 @@
     } catch (e) {}
   }
 
+  function ultimaCuenta(uid) {
+    try {
+      if (uid === undefined) return localStorage.getItem(ULTIMA);
+      if (uid) localStorage.setItem(ULTIMA, uid); else localStorage.removeItem(ULTIMA);
+    } catch (e) {}
+    return null;
+  }
+
   function cambiarUsuario(u) {
     var antes = usuario;
     if ((antes && antes.uid) === (u && u.uid)) { usuario = u; return; }
@@ -430,10 +451,12 @@
     $('cuenta-nombre').value = ''; $('cuenta-whatsapp').value = '';
     cerrarAlerta(true);
     if (antes) { olvidar(antes.uid, perfilAntes); vaciarReserva(); }
+    ultimaCuenta(u ? u.uid : null);
     if (u) nota = null;
     pintar();
     if (u) {
-      if (abrirAlLlegar && !enConfirmar()) { abrirAlLlegar = false; abrir(); }
+      if (abrirAlLlegar && $('bookingOverlay').hidden) abrir();
+      abrirAlLlegar = false;
       if (abierta()) pedir(true);
       if (enConfirmar()) rellenar();
     }
@@ -455,6 +478,7 @@
     $('cuenta-whatsapp').value = p ? telBonito(p.whatsapp) : '';
     $('cuentaPerfilCancelar').hidden = !p;
     $('cuentaPerfilSalir').hidden = !!p;
+    $('cuentaPerfilBorrar').hidden = !!p;
     errorCampo('cuentaNombreCampo', 'cuenta-nombre', '');
     errorCampo('cuentaTelCampo', 'cuenta-whatsapp', '');
     ocupado($('cuentaGuardar'), false);
@@ -544,6 +568,7 @@
   function despuesDeCancelar(tipo, texto) {
     cerrarAlerta(true);
     nota = { tipo: tipo, texto: texto };
+    huboCambio();
     pintar();
     // El botón que se tocó ya no existe: el foco va al saludo
     $('cuentaSaludo').focus({ preventScroll: true });
@@ -643,7 +668,7 @@
     var correo = esc(usuario.correo);
     poner('montajeCuentaReserva', '<div class="list cuenta-montaje"><p class="row row--icon"><span class="row__icon">' + icono('person') + '</span><span class="row__main">'
       + '<span class="row__title row__title--strong">Reservas con tu cuenta</span><span class="row__subtitle">' + correo + '</span>'
-      + (datos && datos.nuevo ? '<span class="row__subtitle">Al confirmar guardamos tu nombre y WhatsApp en tu cuenta.</span>' : '')
+      + (datos && datos.nuevo ? '<span class="row__subtitle">Al confirmar con un WhatsApp de 10 dígitos, lo guardamos en tu cuenta.</span>' : '')
       + '</span></p></div>');
     poner('montajeCuentaMisCitas', fila('ver', 'Ver Mi cuenta', 'Tus próximas citas y tu historial'));
   }
@@ -677,6 +702,7 @@
     });
   }
   function vaciarReserva() {
+    if ($('bSuccess') && !$('bSuccess').hidden && !$('bookingOverlay').hidden) window.closeBooking();
     ['b-nombre', 'b-telefono'].forEach(function (id) {
       var i = $(id);
       if (!i) return;
@@ -724,6 +750,7 @@
   $('cuentaPerfilCancelar').addEventListener('click', function () { editando = false; nota = null; pintar(); $('cuentaSaludo').focus(); });
   $('cuentaPerfil').addEventListener('submit', guardarPerfil);
   $('cuentaBorrar').addEventListener('click', preguntarBorrar);
+  $('cuentaPerfilBorrar').addEventListener('click', preguntarBorrar);
   $('cuentaAlertaNo').addEventListener('click', function () { cerrarAlerta(); });
   $('cuentaAlertaSi').addEventListener('click', function () { if (alerta && !alerta.ocupada) alerta.confirmar(); });
   $('cuentaPrincipal').addEventListener('click', function (e) {
@@ -753,7 +780,12 @@
   document.addEventListener('visibilitychange', function () { if (!document.hidden && abierta() && usuario && !alerta && !editando) pedir(true); });
 
   /* ── Arranque ── */
-  S.alCambiar(cambiarUsuario);
+  // Solo aquí «sin usuario» es la respuesta de Google, no una espera agotada
+  S.alCambiar(function (u) {
+    var ultima = ultimaCuenta();
+    if (!u && !usuario && ultima) { olvidar(ultima, null); ultimaCuenta(null); }
+    cambiarUsuario(u);
+  });
   pintar();
   S.listo.then(function () {
     restaurando = false;

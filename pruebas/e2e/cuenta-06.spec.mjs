@@ -4,6 +4,17 @@ import { abrirMiCuenta, alerta, citasMezcladas, conCuentaDeCarla, existeAcceso, 
 
 const { carla, nico } = CLIENTES;
 
+test('cuenta-06 · quien entró por error borra la cuenta sin dar el WhatsApp', async ({ page }) => {
+  await reiniciar();
+  await entrarConGoogle(page, 'nico');
+  await abrirMiCuenta(page);
+  await expect(hoja(page).getByText('Falta tu WhatsApp')).toBeVisible();
+  await page.locator('#cuentaPerfilBorrar').click();
+  await alerta(page).getByRole('button', { name: 'Borrar cuenta' }).click();
+  await expect(hoja(page).getByText('Tu cuenta se borró.')).toBeVisible();
+  expect(await existeAcceso(nico.uid)).toBe(false);
+});
+
 test('cuenta-06 · borrar la cuenta deja las citas en la barbería sin enlace', async ({ page, request }) => {
   const citas = citasMezcladas();
   await reiniciar({ citas, cuentas: conCuentaDeCarla() });

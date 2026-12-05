@@ -78,6 +78,20 @@ test('cuenta-02 · desde el menú y desde «Mis citas» se llega a Mi cuenta', a
   await expect(page.locator('#bookingOverlay')).toBeVisible();
 });
 
+test('cuenta-02 · si la sesión se cerró en otra parte, el navegador olvida sus datos', async ({ page }) => {
+  await reiniciar();
+  await abrirWeb(page);
+  // Quedó la marca de una sesión que Google ya no reconoce (cuenta borrada en otro celular)
+  await page.evaluate((c) => {
+    localStorage.setItem('9sm_sesion', '1');
+    localStorage.setItem('9sm_cuenta_uid', c.uid);
+    localStorage.setItem('9sm_client', JSON.stringify({ nombre: c.nombre, telefono: '300 444 5566' }));
+    localStorage.setItem('9sm_bookings', JSON.stringify([{ uid: c.uid, code: 'CPRX', date: '2099-01-01', time: '10:00', telefono: '300 444 5566' }]));
+  }, carla);
+  await abrirWeb(page);
+  await expect.poll(() => page.evaluate(() => [localStorage.getItem('9sm_client'), localStorage.getItem('9sm_bookings'), localStorage.getItem('9sm_cuenta_uid')])).toEqual([null, '[]', null]);
+});
+
 test('cuenta-02 · sin cuenta no se pide nada ni se cargan los accesos', async ({ page }) => {
   await reiniciar();
   const accesos = [];

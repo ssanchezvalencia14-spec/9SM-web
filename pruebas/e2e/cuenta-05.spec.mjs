@@ -59,7 +59,7 @@ test('cuenta-05 · la primera reserva de una cuenta nueva guarda su WhatsApp', a
   await irAConfirmar(page);
   await expect(page.locator('#bClientReturn')).toBeHidden();
   await expect(page.locator('#b-telefono')).toHaveValue('');
-  await expect(page.locator('#montajeCuentaReserva')).toContainText('guardamos tu nombre y WhatsApp');
+  await expect(page.locator('#montajeCuentaReserva')).toContainText('lo guardamos en tu cuenta');
   await expect(page.locator('#b-nombre')).toHaveValue(nico.nombre);
   await page.locator('#b-telefono').fill('300 777 8899');
   await page.locator('#bSubmitBtn').click();

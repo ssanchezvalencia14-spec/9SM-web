@@ -48,6 +48,11 @@ test('cuenta-07 · api/cuenta rechaza lo que no debe', async ({ request }) => {
   expect(await leer('bookings')).toEqual(antes.citas);
   expect(await existeAcceso(carla.uid)).toBe(true);
 
+  // Un acceso con clave (como el de un barbero) no se borra aunque entre con Google
+  expect((await request.delete('/api/cuenta', con(await tokenCliente('carla')))).status()).toBe(403);
+  expect(await existeAcceso(carla.uid)).toBe(true);
+  expect(await leer(`cuentas/${carla.uid}/perfil`)).not.toBeNull();
+
   // Un acceso del equipo no se borra aunque entre con Google
   await escribir(`personal/${nico.uid}`, { id: 'b2', correo: nico.correo, admin: false });
   expect((await request.delete('/api/cuenta', con(deNico))).status()).toBe(403);
