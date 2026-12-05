@@ -12,19 +12,24 @@
   /* Tarjeta negra con borde plateado: siempre igual en modo claro y oscuro */
   .tarjeta { --x: 30%; --y: 20%; --rx: 0deg; --ry: 0deg; --plata: linear-gradient(135deg, #f5f6f8 0%, #8d9199 22%, #e9ebee 45%, #6f737a 68%, #dfe2e6 100%);
     position: relative; isolation: isolate; overflow: hidden; color: #f5f5f7; border: 2px solid transparent; border-radius: 20px; padding: var(--space-5);
-    background: linear-gradient(145deg, #1b1c1f, #050506 55%, #141518) padding-box, var(--plata) border-box;
-    box-shadow: 0 14px 34px rgba(0,0,0,.45); touch-action: pan-y;
+    --giro: 0deg;
+    background: linear-gradient(145deg, #1b1c1f, #050506 55%, #141518) padding-box,
+      radial-gradient(150px circle at var(--x) var(--y), #fff, rgba(255,255,255,.7) 35%, transparent 70%) border-box,
+      conic-gradient(from var(--giro), #6f737a, #fff 8%, #8d9199 18%, #55585e 42%, #f5f6f8 55%, #7c8088 68%, #55585e 90%, #6f737a) border-box;
+    box-shadow: 0 0 6px rgba(235,240,250,.65), 0 0 22px rgba(200,210,230,.38), 0 14px 34px rgba(0,0,0,.45);
+    animation: halo 3.2s ease-in-out infinite; touch-action: pan-y;
     transform: perspective(900px) rotateX(var(--rx)) rotateY(var(--ry)); transition: transform .25s ease-out; }
   .tarjeta::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1; mix-blend-mode: screen;
     background: radial-gradient(240px circle at var(--x) var(--y), rgba(255,255,255,.34), rgba(190,200,215,.10) 40%, transparent 70%),
                 linear-gradient(115deg, transparent calc(var(--x) - 18%), rgba(255,255,255,.13) var(--x), transparent calc(var(--x) + 18%)); }
+  @keyframes halo { 50% { box-shadow: 0 0 10px rgba(255,255,255,.85), 0 0 34px rgba(205,215,240,.55), 0 14px 34px rgba(0,0,0,.45); } }
   .tarjeta p { margin: 0; }
   .tarjeta__nombre { letter-spacing: .08em; text-transform: uppercase; background: var(--plata); -webkit-background-clip: text; background-clip: text; color: transparent; }
   .sellos { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin: var(--space-4) 0; padding: 0; list-style: none; }
   .sello { aspect-ratio: 1; border-radius: 50%; border: 1.5px dashed #7d818a; color: #c9ccd2; display: grid; place-items: center; font-weight: 600; font-size: 15px; }
   .sello--lleno { background: var(--plata); color: #0b0b0c; border: 0; box-shadow: inset 0 0 0 1px rgba(255,255,255,.55); }
   .sello--premio:not(.sello--lleno) { border: 2px solid #e3e5e9; color: #fff; font-size: 11px; }
-  @media (prefers-reduced-motion: reduce) { .tarjeta { transform: none; transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .tarjeta { transform: none; transition: none; animation: none; } }
 </style>
 </head>
 <body class="app app--grouped">
@@ -67,6 +72,7 @@
   t.addEventListener('pointerdown', mover);
   ['pointerleave', 'pointerup', 'pointercancel'].forEach(function (n) { t.addEventListener(n, soltar); });
   requestAnimationFrame(function paso(ms) {
+    t.style.setProperty('--giro', ((ms / 18) % 360).toFixed(1) + 'deg');
     if (!tocando) poner(0.5 + Math.sin(ms / 1600) * 0.55, 0.35, 0);
     requestAnimationFrame(paso);
   });

@@ -1,6 +1,6 @@
 # Ficha · 9SM: carga corta, cuentas, avisos y fidelidad
 
-Estado: pendiente de `Ficha aprobada`. Pantalla de muestra: `docs/muestra/mi-cuenta.html`.
+Estado: `Ficha aprobada` el 2026-12-04, con el pedido de que el borde de la tarjeta también brille (incluido en la muestra). Pantalla de muestra: `docs/muestra/mi-cuenta.html`.
 
 | Campo | Contenido |
 |---|---|
@@ -9,7 +9,7 @@ Estado: pendiente de `Ficha aprobada`. Pantalla de muestra: `docs/muestra/mi-cue
 | Usuarios y roles | Cliente (celular), barbero (panel), administrador (panel) |
 | Antes y después | Antes: reserva y busca por teléfono. Después: entra con Google (opcional), reserva con datos rellenados, activa avisos una vez y junta sellos |
 | Partes | Carga corta · entrada con Google · Mi cuenta (próximas, historial, tarjeta, premios, avisos) · sello al completar cita · sorteo en el servidor · canje en el panel · porcentajes editables por el administrador |
-| Diseño | Manda `diseno/` (Apple HIG, acento grafito, apariencia del sistema), aprobado el 19-11-2026. La tarjeta de fidelidad es negra, con borde plateado y brillo que sigue el dedo o el cursor, en modo claro y oscuro (quieto si el celular pide menos movimiento) |
+| Diseño | Manda `diseno/` (Apple HIG, acento grafito, apariencia del sistema), aprobado el 19-11-2026. La tarjeta de fidelidad es negra, con borde plateado que brilla (reflejo giratorio y halo) y brillo que sigue el dedo o el cursor, en modo claro y oscuro (quieto si el celular pide menos movimiento) |
 | Datos sensibles | Nombre, correo, WhatsApp, historial. Cada cliente lee solo lo suyo; sellos y premios solo los escribe el servidor |
 | Listo cuando | Los criterios de abajo se ven en pantalla |
 
