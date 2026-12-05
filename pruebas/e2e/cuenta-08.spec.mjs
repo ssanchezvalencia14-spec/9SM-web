@@ -1,6 +1,6 @@
 import { test, expect, abrirWeb, entrarConGoogle } from './base.mjs';
 import { reiniciar, leer, CLIENTES } from '../datos.mjs';
-import { abrirMiCuenta, alerta, citaEn, conCuentaDeCarla, hoja } from '../datos-cuenta.mjs';
+import { abrirMiCuenta, alerta, citaEn, conCuentaDeCarla, hoja, irAConfirmar } from '../datos-cuenta.mjs';
 
 const { carla } = CLIENTES;
 const caida = (ruta) => ruta.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"No pudimos completar la operación. Inténtalo de nuevo."}' });
@@ -16,6 +16,16 @@ test('cuenta-08 · si falla el servidor se dice y se puede reintentar', async ({
   await page.unroute('**/api/cuenta');
   await page.locator('#cuentaReintentar').click();
   await expect(page.locator('#cuentaSaludo')).toHaveText('Hola, Carla');
+
+  // Una respuesta cortada no se toma como buena
+  await page.route('**/api/cuenta', (ruta) => ruta.fulfill({ status: 200, contentType: 'application/json', body: '{"uid":' }));
+  await page.keyboard.press('Escape');
+  await abrirMiCuenta(page);
+  await expect(hoja(page).getByRole('alert')).toContainText('No pudimos actualizar tus citas');
+  await page.unroute('**/api/cuenta');
+  await page.keyboard.press('Escape');
+  await abrirMiCuenta(page);
+  await expect(hoja(page).getByRole('alert')).toHaveCount(0);
 
   // Guardar sin conexión: no se pierde lo escrito
   await hoja(page).getByRole('button', { name: 'Cambiar mis datos' }).click();
@@ -37,6 +47,7 @@ test('cuenta-08 · si falla el servidor se dice y se puede reintentar', async ({
   await page.unroute('**/api/cancelar');
   await alerta(page).getByRole('button', { name: 'Cancelar cita' }).click();
   await expect(hoja(page).getByText('Cita cancelada.')).toBeVisible();
+  await expect(page.locator('#cuentaSaludo')).toBeFocused();
 
   // Borrar con el servidor caído: la cuenta sigue
   await page.route('**/api/cuenta', (ruta) => (ruta.request().method() === 'DELETE' ? caida(ruta) : ruta.continue()));
@@ -79,7 +90,28 @@ test('cuenta-08 · si Google falla se explica; si el cliente cierra la ventana, 
 test('cuenta-08 · al volver de la entrada con redirección se abre Mi cuenta', async ({ page }) => {
   await partida();
   await entrarConGoogle(page, 'carla');
-  await page.evaluate(() => sessionStorage.setItem('9sm_cuenta_abrir', '1'));
+  await page.evaluate(() => sessionStorage.setItem('9sm_cuenta_volver', '{"a":"cuenta"}'));
   await abrirWeb(page);
   await expect(page.locator('#cuentaSaludo')).toHaveText('Hola, Carla');
+});
+
+test('cuenta-08 · si Google recarga la página desde Confirmar, la reserva no se pierde', async ({ page }) => {
+  await partida();
+  await abrirWeb(page);
+  await irAConfirmar(page);
+  const antes = await page.locator('#sum-date, #sum-time, #sum-service').allTextContents();
+  // La ventana bloqueada: js/sesion.js se va a Google y la promesa no vuelve
+  await page.evaluate(() => { window.Nexo.sesion.entrar = () => new Promise(() => {}); });
+  await page.locator('#montajeCuentaReserva button').click();
+  const marca = await page.evaluate(() => sessionStorage.getItem('9sm_cuenta_volver'));
+  expect(JSON.parse(marca)).toMatchObject({ a: 'reserva', servicio: 'NEXO Cut' });
+  await entrarConGoogle(page, 'carla');
+  // Vuelve de Google: misma pestaña, con la marca y ya con sesión
+  await page.evaluate((m) => sessionStorage.setItem('9sm_cuenta_volver', m), marca);
+  await abrirWeb(page);
+  await expect(page.locator('#bview-3')).toBeVisible();
+  expect(await page.locator('#sum-date, #sum-time, #sum-service').allTextContents()).toEqual(antes);
+  await expect(page.locator('#b-telefono')).toHaveValue('300 444 5566');
+  await page.locator('#bSubmitBtn').click();
+  await expect(page.locator('#bSuccess')).toBeVisible();
 });

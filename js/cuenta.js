@@ -22,7 +22,7 @@
 
   var MIN_CANCELAR = 60;           // el mismo plazo que api/cancelar
   var HISTORIAL_VISIBLE = 5;
-  var VOLVER = '9sm_cuenta_abrir'; // la entrada con redirección recarga la página
+  var VOLVER = '9sm_cuenta_volver'; // la entrada con redirección recarga la página
   var DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
   var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 
@@ -40,6 +40,7 @@
   var restaurando = true; // mientras Nexo.sesion.listo no responde
   var vistaPintada = '';
   var focoAntes = null;
+  var abrirAlLlegar = false; // se volvió de Google y la sesión aún no responde
   var alerta = null;      // { confirmar, ocupada }
 
   /* ── Utilidades ── */
@@ -108,7 +109,7 @@
       if (cuerpo) cabeceras['Content-Type'] = 'application/json';
       return fetch(ruta, { method: metodo, headers: cabeceras, body: cuerpo ? JSON.stringify(cuerpo) : undefined, cache: 'no-store', signal: ctrl.signal })
         .then(function (r) {
-          return r.json().catch(function () { return {}; }).then(function (j) {
+          return r.json().catch(function (e) { if (r.ok) throw e; return {}; }).then(function (j) {
             clearTimeout(reloj);
             // La cuenta cambió mientras se esperaba: la respuesta ya no es de quien mira
             if (!usuario || usuario.uid !== mio) throw { ajena: true };
@@ -136,6 +137,7 @@
       if (pendiente === p) pendiente = null;
       if (antes !== version || !d || d.uid !== mio) return null;
       datos = d;
+      if (nota && nota.deCarga) nota = null;
       pintar();
       return d;
     }).catch(function (e) {
@@ -144,7 +146,7 @@
       if (e && e.codigo === 401) { sesionVencida(); return null; }
       fallo = (e && e.mensaje) || 'Revisa tu conexión y vuelve a intentarlo.';
       // Con datos ya en pantalla no se borra nada: solo se avisa
-      if (datos) nota = { tipo: 'error', texto: 'No pudimos actualizar tus citas. ' + fallo };
+      if (datos) nota = { tipo: 'error', texto: 'No pudimos actualizar tus citas. ' + fallo, deCarga: true };
       pintar();
       return null;
     });
@@ -187,7 +189,7 @@
     +     '<div id="cuentaPremios" hidden></div>'    // tarea 4
     +     '<section class="cuenta__bloque" aria-labelledby="cuentaProximasTitulo"><h4 class="list-header" id="cuentaProximasTitulo">Próximas citas</h4><div id="cuentaProximas"></div></section>'
     +     '<div id="cuentaAvisos" hidden></div>'     // tarea 5
-    +     '<section class="cuenta__bloque" aria-labelledby="cuentaHistorialTitulo"><h4 class="list-header" id="cuentaHistorialTitulo">Historial</h4><div id="cuentaHistorial"></div></section>'
+    +     '<section class="cuenta__bloque" aria-labelledby="cuentaHistorialTitulo"><h4 class="list-header" id="cuentaHistorialTitulo" tabindex="-1">Historial</h4><div id="cuentaHistorial"></div></section>'
     +     '<section class="cuenta__bloque" aria-labelledby="cuentaDatosTitulo"><h4 class="list-header" id="cuentaDatosTitulo">Mis datos</h4><div id="cuentaDatos"></div></section>'
     +     '<section class="cuenta__bloque"><div class="list">'
     +       '<button class="row row--icon" type="button" id="cuentaSalir"><span class="row__icon">' + icono('logout') + '</span><span class="row__main"><span class="row__title">Cerrar sesión</span></span></button></div>'
@@ -341,22 +343,46 @@
   }
 
   /* ── Entrar y salir ── */
-  function marcaVolver(si) {
-    try { if (si) sessionStorage.setItem(VOLVER, '1'); else sessionStorage.removeItem(VOLVER); } catch (e) {}
+  function marcaVolver(adonde) {
+    try { if (adonde) sessionStorage.setItem(VOLVER, JSON.stringify(adonde)); else sessionStorage.removeItem(VOLVER); } catch (e) {}
+  }
+  /* Lo elegido en la reserva, para no perderlo si Google recarga la página */
+  function reservaElegida() {
+    try {
+      var d = bState.selDate;
+      return { a: 'reserva', barbero: bState.selBarber, servicio: bState.selService, hora: bState.selTime, dia: [d.getFullYear(), d.getMonth(), d.getDate()] };
+    } catch (e) { return null; }
+  }
+  function volverAReserva(r) {
+    try {
+      window.openBooking(r.servicio);
+      bState.selBarber = r.barbero; bState.selTime = r.hora;
+      bState.selDate = new Date(r.dia[0], r.dia[1], r.dia[2]);
+      window.bGoToView(3);
+    } catch (e) { console.error('No se pudo recuperar la reserva:', e); }
+  }
+  function volverDeGoogle() {
+    var adonde = null;
+    try { adonde = JSON.parse(sessionStorage.getItem(VOLVER) || 'null'); } catch (e) {}
+    if (!adonde) return;
+    marcaVolver(null);
+    if (adonde.a === 'reserva') volverAReserva(adonde);
+    else if (usuario) abrir();
+    else abrirAlLlegar = true;
   }
   /* Se llama directo desde el clic: si no, el navegador bloquea la ventana */
   function entrar(volver) {
     if (entrando) return;
     entrando = true; errorEntrada = ''; nota = null;
-    if (volver) marcaVolver(true);
+    marcaVolver(volver);
     var intento = S.entrar();
     pintar();
     intento.then(function (u) {
       // Con redirección todavía no hay usuario: la marca se queda para la vuelta
-      if (u) marcaVolver(false);
+      if (u) marcaVolver(null);
       entrando = false; pintar();
     }).catch(function (e) {
-      entrando = false; marcaVolver(false);
+      entrando = false; marcaVolver(null);
       var codigo = (e && e.code) || '';
       if (!/popup-closed-by-user|cancelled-popup-request|user-cancelled/.test(codigo)) {
         console.error('Entrada con Google:', e);
@@ -406,7 +432,11 @@
     if (antes) { olvidar(antes.uid, perfilAntes); vaciarReserva(); }
     if (u) nota = null;
     pintar();
-    if (u) { if (abierta()) pedir(true); if (enConfirmar()) rellenar(); }
+    if (u) {
+      if (abrirAlLlegar && !enConfirmar()) { abrirAlLlegar = false; abrir(); }
+      if (abierta()) pedir(true);
+      if (enConfirmar()) rellenar();
+    }
   }
 
   /* ── Perfil (WhatsApp la primera vez, o cambiar los datos) ── */
@@ -515,6 +545,8 @@
     cerrarAlerta(true);
     nota = { tipo: tipo, texto: texto };
     pintar();
+    // El botón que se tocó ya no existe: el foco va al saludo
+    $('cuentaSaludo').focus({ preventScroll: true });
     $('cuentaCuerpo').scrollTop = 0;
     pedir(true);
   }
@@ -626,7 +658,6 @@
     var i = $(id);
     if (!i || !valor || i.dataset.propio) return;
     i.value = valor;
-    i.dataset.cuenta = valor;
   }
   function rellenar() {
     pintarMontajes();
@@ -635,9 +666,9 @@
       var enviar = $('bSubmitBtn');
       if (!d || !enConfirmar() || (enviar && enviar.classList.contains('is-loading'))) return;
       var guardado = $('bClientReturn'), nuevo = $('bClientNew');
-      if (!d.perfil) { if (guardado.hidden) escribir('b-nombre', usuario.nombre); return; }
-      escribir('b-nombre', d.perfil.nombre);
-      escribir('b-telefono', telBonito(d.perfil.whatsapp));
+      // Una cuenta sin WhatsApp lo escribe: lo guardado en el navegador puede ser de otra persona
+      escribir('b-nombre', d.perfil ? d.perfil.nombre : String(usuario.nombre || '').slice(0, 80));
+      if (d.perfil) escribir('b-telefono', telBonito(d.perfil.whatsapp));
       guardado.hidden = true;
       nuevo.hidden = false;
       [['bNombreField', 'b-nombre', 'b-nombre-error'], ['bTelField', 'b-telefono', 'b-telefono-error']].forEach(function (c) {
@@ -649,9 +680,13 @@
     ['b-nombre', 'b-telefono'].forEach(function (id) {
       var i = $(id);
       if (!i) return;
-      if (i.dataset.cuenta && i.value === i.dataset.cuenta) i.value = '';
-      delete i.dataset.cuenta; delete i.dataset.propio;
+      i.value = '';
+      delete i.dataset.propio;
     });
+    ['bRetNombre', 'bRetTel', 'bRetInitial', 'bSuccessSub', 'bSuccessDetails', 'mcCardFecha', 'mcCardHora', 'mcCardCode', 'mcSerie'].forEach(function (id) {
+      if ($(id)) $(id).textContent = '';
+    });
+    if ($('bClientReturn') && $('bClientNew')) { $('bClientReturn').hidden = true; $('bClientNew').hidden = false; }
   }
   ['b-nombre', 'b-telefono'].forEach(function (id) {
     var i = $(id);
@@ -663,12 +698,14 @@
   document.addEventListener('nexo:reserva', function (e) {
     var d = e.detail || {};
     if (!usuario) return;
+    // Solo vale lo escrito en el formulario, no la tarjeta guardada en el navegador
+    var escrito = !!($('bClientReturn') && $('bClientReturn').hidden);
     // La reserva ya quedó: lo que se escriba en la próxima vuelve a empezar
     ['b-nombre', 'b-telefono'].forEach(function (id) { if ($(id)) delete $(id).dataset.propio; });
     pedir(false).then(function (cuenta) {
       if (!cuenta) return null;
       var tel = digitos(d.telefono);
-      var guardar = cuenta.nuevo && d.nombre && tel.length >= 10 && tel.length <= 15
+      var guardar = escrito && cuenta.nuevo && d.nombre && tel.length >= 10 && tel.length <= 15
         ? pedirApi('/api/cuenta', 'PUT', { nombre: String(d.nombre).slice(0, 80), whatsapp: tel })
         : Promise.resolve();
       return guardar.then(function () { huboCambio(); return pedir(true); });
@@ -678,7 +715,7 @@
   /* ── Clics ── */
   $('cuentaCerrar').addEventListener('click', cerrar);
   $('cuentaScrim').addEventListener('click', cerrar);
-  $('cuentaEntrar').addEventListener('click', function () { entrar(true); });
+  $('cuentaEntrar').addEventListener('click', function () { entrar({ a: 'cuenta' }); });
   $('cuentaReintentar').addEventListener('click', function () { nota = null; pedir(true); });
   $('cuentaReservar').addEventListener('click', function () { cerrar(); window.openBooking(); });
   $('cuentaSalir').addEventListener('click', salir);
@@ -694,15 +731,15 @@
     if (!b) return;
     if (b.dataset.accion === 'cancelar') preguntarCancelar(b.dataset.clave);
     else if (b.dataset.accion === 'editar') { editando = true; nota = null; pintar(); $('cuentaPerfilTitulo').focus(); }
-    else if (b.dataset.accion === 'ver-todo') { verTodo = true; pintar(); }
+    else if (b.dataset.accion === 'ver-todo') { verTodo = true; pintar(); $('cuentaHistorialTitulo').focus({ preventScroll: true }); }
   });
   if ($('montajeCuentaReserva')) $('montajeCuentaReserva').addEventListener('click', function (e) {
-    if (e.target.closest('[data-accion="entrar"]')) entrar(false);
+    if (e.target.closest('[data-accion="entrar"]')) entrar(reservaElegida());
   });
   if ($('montajeCuentaMisCitas')) $('montajeCuentaMisCitas').addEventListener('click', function (e) {
     var b = e.target.closest('button[data-accion]');
     if (!b) return;
-    if (b.dataset.accion === 'entrar') entrar(true);
+    if (b.dataset.accion === 'entrar') entrar({ a: 'cuenta' });
     abrir();
   });
   // En captura: Esc cierra primero lo de la cuenta y la página no hace nada más
@@ -722,8 +759,6 @@
     restaurando = false;
     cambiarUsuario(S.usuario());
     pintar();
-    var volvia = false;
-    try { volvia = !!sessionStorage.getItem(VOLVER); } catch (e) {}
-    if (volvia) { marcaVolver(false); if (usuario) abrir(); }
+    volverDeGoogle();
   });
 })();

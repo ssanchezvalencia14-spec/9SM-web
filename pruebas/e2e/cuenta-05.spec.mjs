@@ -32,8 +32,10 @@ test('cuenta-05 · con la cuenta, la reserva sale con los datos escritos', async
   await page.evaluate(() => { closeBooking(); return window.Nexo.sesion.salir(); });
   await irAConfirmar(page);
   await expect(page.locator('#montajeCuentaReserva')).toContainText('Entrar con Google');
+  await expect(page.locator('#b-nombre')).toHaveValue('');
   await expect(page.locator('#b-telefono')).toHaveValue('');
   await expect(page.locator('#bClientReturn')).toBeHidden();
+  expect(await page.content()).not.toMatch(/Hijo de Carla|300 444 5566/);
 });
 
 test('cuenta-05 · entrar en el paso Confirmar rellena y no pierde la reserva', async ({ page }) => {
@@ -52,13 +54,23 @@ test('cuenta-05 · entrar en el paso Confirmar rellena y no pierde la reserva', 
 test('cuenta-05 · la primera reserva de una cuenta nueva guarda su WhatsApp', async ({ page }) => {
   await reiniciar();
   await entrarConGoogle(page, 'nico');
+  // Otra persona reservó antes en este navegador: sus datos no pasan a la cuenta nueva
+  await page.evaluate(() => localStorage.setItem('9sm_client', JSON.stringify({ nombre: 'Otra Persona', telefono: '300 000 0000' })));
   await irAConfirmar(page);
+  await expect(page.locator('#bClientReturn')).toBeHidden();
+  await expect(page.locator('#b-telefono')).toHaveValue('');
   await expect(page.locator('#montajeCuentaReserva')).toContainText('guardamos tu nombre y WhatsApp');
   await expect(page.locator('#b-nombre')).toHaveValue(nico.nombre);
   await page.locator('#b-telefono').fill('300 777 8899');
   await page.locator('#bSubmitBtn').click();
   await expect(page.locator('#bSuccess')).toBeVisible();
   await expect.poll(() => leer(`cuentas/${nico.uid}/perfil/whatsapp`)).toBe('3007778899');
+  // Al salir, lo que escribió tampoco queda para la siguiente persona
+  await page.evaluate(() => { closeBooking(); return window.Nexo.sesion.salir(); });
+  await irAConfirmar(page);
+  await expect(page.locator('#b-nombre')).toHaveValue('');
+  await expect(page.locator('#b-telefono')).toHaveValue('');
+  expect(await page.content()).not.toMatch(/Nico Nuevo|300 777 8899/);
 });
 
 test('cuenta-05 · reservar sin cuenta sigue posible', async ({ page }) => {

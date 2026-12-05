@@ -65,6 +65,8 @@ async function guardar(tok, datos, res) {
   const ahora = Date.now();
   const perfil = { nombre: nombre, correo: String(tok.email || '').slice(0, 120), whatsapp: numero, creado: antes.creado || ahora, actualizado: ahora };
   await ref.set(perfil);
+  // Si la cuenta se borró mientras se guardaba, no queda nada suelto
+  if (!(await existe(tok.uid))) { await ref.remove(); return c.fallo(res, 401, 'Inicia sesión'); }
   return res.json({ ok: true, perfil: publico(perfil) });
 }
 

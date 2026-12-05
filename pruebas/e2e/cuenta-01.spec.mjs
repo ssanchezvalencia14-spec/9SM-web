@@ -12,15 +12,22 @@ test('cuenta-01 · la primera vez entra con Google y se le pide el WhatsApp', as
 
   await expect(hoja(page).getByText('Falta tu WhatsApp')).toBeVisible();
   await expect(page.locator('#cuenta-nombre')).toHaveValue(nico.nombre);
-  // Errores: vacío, corto y sin nombre no se guardan
+  // Errores: vacío, sin nombre y número corto no se guardan ni salen del celular
+  const envios = [];
+  page.on('request', (r) => { if (r.url().endsWith('/api/cuenta') && r.method() === 'PUT') envios.push(r.url()); });
   await page.locator('#cuentaGuardar').click();
   await expect(page.locator('#cuenta-whatsapp-error')).toBeVisible();
-  await page.locator('#cuenta-whatsapp').fill('12345');
-  await page.locator('#cuentaGuardar').click();
-  await expect(page.locator('#cuenta-whatsapp')).toHaveAttribute('aria-invalid', 'true');
   await page.locator('#cuenta-nombre').fill('   ');
+  await page.locator('#cuenta-whatsapp').fill('300 777 8899');
   await page.locator('#cuentaGuardar').click();
   await expect(page.locator('#cuenta-nombre-error')).toBeVisible();
+  await expect(page.locator('#cuenta-whatsapp-error')).toBeHidden();
+  await page.locator('#cuenta-nombre').fill('Nico Nuevo');
+  await page.locator('#cuenta-whatsapp').fill('12345');
+  await page.locator('#cuentaGuardar').click();
+  await expect(page.locator('#cuenta-nombre-error')).toBeHidden();
+  await expect(page.locator('#cuenta-whatsapp-error')).toContainText('10 dígitos');
+  expect(envios).toEqual([]);
   expect(await leer(`cuentas/${nico.uid}`)).toBeNull();
 
   await page.locator('#cuenta-nombre').fill('Nico Nuevo');
