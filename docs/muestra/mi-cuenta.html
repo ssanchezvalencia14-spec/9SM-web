@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="es-CO">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Muestra · Mi cuenta</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap">
+<link rel="stylesheet" href="../../diseno/tokens.css">
+<link rel="stylesheet" href="../../diseno/componentes.css">
+<style>
+  .muestra { max-width: 420px; margin: 0 auto; padding: var(--space-5) var(--space-4); }
+  .tarjeta { background: var(--accent); color: var(--on-accent); border-radius: 20px; padding: var(--space-5); }
+  .sellos { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin: var(--space-4) 0; padding: 0; list-style: none; }
+  .sello { aspect-ratio: 1; border-radius: 50%; border: 1.5px dashed currentColor; display: grid; place-items: center; font-weight: 600; font-size: 15px; }
+  .sello--lleno { background: var(--on-accent); color: var(--accent); border-style: solid; }
+  .sello--premio:not(.sello--lleno) { border-style: solid; border-width: 2px; font-size: 11px; }
+  .tarjeta p { margin: 0; }
+</style>
+</head>
+<body class="app app--grouped">
+<main class="muestra">
+  <h1 class="t-large-title" style="margin:0 0 var(--space-5)">Hola, Camila</h1>
+  <section class="tarjeta" aria-label="Tarjeta de fidelidad: 4 de 10 sellos">
+    <p class="t-headline">Tarjeta 9SM NEXO</p>
+    <ol class="sellos">
+      <li class="sello sello--lleno">✓</li><li class="sello sello--lleno">✓</li><li class="sello sello--lleno">✓</li><li class="sello sello--lleno">✓</li><li class="sello sello--premio">Premio</li>
+      <li class="sello">6</li><li class="sello">7</li><li class="sello">8</li><li class="sello">9</li><li class="sello sello--premio">Premio</li>
+    </ol>
+    <p>4 de 10 sellos. Con 1 más juegas por un premio.</p>
+  </section>
+  <h2 class="list-header" style="margin-top:var(--space-6)">Mis premios</h2>
+  <ul class="list">
+    <li class="row"><span class="row__main"><span class="row__title row__title--strong">Mascarilla gratis</span><span class="row__subtitle">Vence el 2 de febrero · muéstralo al barbero</span></span><span class="badge badge--confirmed">Disponible</span></li>
+  </ul>
+  <h2 class="list-header" style="margin-top:var(--space-6)">Próxima cita</h2>
+  <ul class="list">
+    <li class="row"><span class="row__main"><span class="row__title row__title--strong">Sábado 5 de diciembre, 3:15 p. m.</span><span class="row__subtitle">NEXO Cut con Sebastian</span></span></li>
+    <li class="row"><span class="row__main"><span class="row__title">Recordatorios en este celular</span><span class="row__subtitle">El día antes y 2 horas antes</span></span><span class="badge badge--done">Activos</span></li>
+  </ul>
+  <button class="btn btn--filled btn--large btn--block" type="button" style="margin-top:var(--space-6)">Reservar cita</button>
+</main>
+</body>
+</html>

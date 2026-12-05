@@ -22,6 +22,6 @@ Para recorrer la app a mano: `npm run emuladores`, `npm run local` y `npm run ba
 ## Verificación
 
 1. `npm run chequeo` (sintaxis de `api/`, `pruebas/` y los scripts de las páginas).
-2. `npm run pruebas` (enciende emuladores y servidor, corre toda `pruebas/flujos.md`). Los puertos 5310, 9310 y 9311 deben estar libres.
+2. `npm run pruebas` (enciende emuladores y servidor, corre toda `docs/pruebas/flujos.md`). Los puertos 5310, 9310 y 9311 deben estar libres.
 
 La base de pruebas nunca es la real: el servidor local reescribe el HTML al servirlo y las pruebas fallan si la página intenta llegar a `sm-72741` o a `9sm.site`. Las notificaciones push no salen: quedan en `/__pruebas/avisos`.
