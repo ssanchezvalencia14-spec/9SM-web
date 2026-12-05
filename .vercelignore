@@ -7,3 +7,6 @@ playwright-report/
 *-debug.log
 docs/
 evidencia/
+.firebase-pruebas.json
+.puertos.local.json
+playwright.pantallas.config.mjs

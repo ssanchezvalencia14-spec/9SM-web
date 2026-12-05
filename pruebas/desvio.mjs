@@ -5,6 +5,8 @@ import { PROYECTO, NS, PUERTOS, ACCESO } from './entorno.mjs';
 const REAL = 'https://sm-72741-default-rtdb.firebaseio.com';
 const FICTICIA = `https://${NS}.firebaseio.com`;
 const DESVIO = `<script>
+/* js/sesion.js carga los accesos más tarde: así sabe que debe usar el emulador */
+window.__nexoPruebas = { acceso: '${ACCESO}' };
 (function () {
   var original = firebase.initializeApp.bind(firebase);
   firebase.initializeApp = function (cfg, nombre) {

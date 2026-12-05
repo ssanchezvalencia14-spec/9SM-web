@@ -7,7 +7,7 @@ import { RAIZ } from './entorno.mjs';
 import { paraPruebas } from './desvio.mjs';
 
 let errores = 0;
-const js = ['sw.js', ...['api', 'pruebas', 'pruebas/e2e', 'pruebas/herramientas'].flatMap((d) =>
+const js = ['sw.js', ...['api', 'js', 'pruebas', 'pruebas/e2e', 'pruebas/reglas', 'pruebas/pantallas', 'pruebas/herramientas'].flatMap((d) =>
   fs.readdirSync(path.join(RAIZ, d)).filter((f) => /\.m?js$/.test(f)).map((f) => d + '/' + f))];
 for (const f of js) {
   try { execFileSync(process.execPath, ['--check', path.join(RAIZ, f)], { stdio: 'pipe' }); }

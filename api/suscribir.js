@@ -13,13 +13,12 @@ module.exports = async function(req, res) {
   const id = c.idSub(sub);
   try {
     if (b.rol === 'barbero') {
-      const tok = await c.admin.auth(c.db().app).verifyIdToken(String(b.idToken || ''));
-      const barbers = (await c.db().ref('siteConfig/config/barbers').once('value')).val() || [];
-      const yo = barbers.find(function(x) { return x && x.email && tok.email && x.email.toLowerCase() === tok.email.toLowerCase(); });
-      const barberId = yo ? yo.id : (/^admin@/i.test(tok.email || '') ? 'admin' : null);
-      if (!barberId) return res.status(403).json({ error: 'Esta cuenta no es de un barbero' });
-      await c.db().ref('pushSubs/barberos/' + barberId + '/' + id).set(sub);
-      return res.json({ ok: true, barbero: barberId });
+      // Solo cuentas de correo y clave del personal: una cuenta de Google
+      // (cliente) no recibe avisos de barbero aunque su correo se parezca
+      const yo = await c.personal(await c.verificar(b.idToken));
+      if (!yo) return res.status(403).json({ error: 'Esta cuenta no es de un barbero' });
+      await c.db().ref('pushSubs/barberos/' + yo.id + '/' + id).set(sub);
+      return res.json({ ok: true, barbero: yo.id });
     }
     // Cliente: solo citas que existen y siguen activas; como mucho 30 (series)
     const claves = (Array.isArray(b.claves) ? b.claves : []).filter(function(k) { return /^[-\w]{10,40}$/.test(k); }).slice(0, 30);

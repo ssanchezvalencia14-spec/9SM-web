@@ -412,6 +412,7 @@
     <div class="navbar__actions">
       <button class="btn btn--plain btn--small navbar__desktop-only" type="button" onclick="openMyCitas()">Mis citas</button>
       <button class="btn btn--filled btn--small" type="button" onclick="openBooking()"><span class="compact-only">Reservar</span><span class="regular-only">Reservar cita</span></button>
+      <span id="montajeCuentaBoton" hidden></span><!-- tarea 2: js/cuenta.js -->
       <button class="icon-btn navbar__menu-btn" id="menuBtn" type="button" aria-label="Menú" aria-expanded="false" aria-controls="mobileMenu" onclick="openMobileMenu()"><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg></button>
     </div>
   </div>
@@ -432,6 +433,7 @@
   <div class="menu-sheet__actions">
     <button class="btn btn--filled btn--large btn--block" type="button" onclick="closeMobileMenu(); openBooking()">Reservar cita</button>
     <button class="btn btn--gray btn--large btn--block" type="button" onclick="closeMobileMenu(); openMyCitas()">Mis citas</button>
+    <div id="montajeCuentaMenu" hidden></div><!-- tarea 2: js/cuenta.js -->
   </div>
 </div>
 
@@ -675,6 +677,7 @@
         </div>
 
         <h3 class="list-header" style="margin-top:var(--space-6)">Tus datos</h3>
+        <div id="montajeCuentaReserva" hidden></div><!-- tarea 2: js/cuenta.js -->
         <form id="bForm" onsubmit="bSubmit(event)" novalidate>
           <!-- Cliente que ya reservó antes -->
           <div class="list" id="bClientReturn" hidden>
@@ -703,6 +706,7 @@
           <a class="row row--icon" id="calWhats" href="#" target="_blank" rel="noopener" hidden><span class="row__icon"><svg class="icon" aria-hidden="true"><use href="#i-message"/></svg></span><span class="row__main"><span class="row__title">Confirmar por WhatsApp</span></span><span class="row__chevron"><svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></span></a>
           <button class="row row--icon" type="button" id="bAvisarBtn" onclick="bActivarAvisos()"><span class="row__icon"><svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg></span><span class="row__main"><span class="row__title">Avisarme en este celular</span><span class="row__subtitle" id="bAvisarTxt">Te recordamos la cita el día antes y 2 horas antes</span></span><span class="row__chevron"><svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg></span></button>
         </div>
+        <div id="montajeAvisosReserva" hidden></div><!-- tarea 5: js/avisos.js -->
         <p class="list-footer">Con los avisos activados te llega una notificación el día antes y 2 horas antes, y otra si la cita se cancela. Puedes ver o cancelar la cita en Mis citas.</p>
       </div>
     </div>
@@ -728,6 +732,7 @@
     <button class="icon-btn icon-btn--filled" type="button" aria-label="Cerrar" onclick="closeMyCitas()"><svg class="icon" aria-hidden="true"><use href="#i-xmark"/></svg></button>
   </div>
   <div class="sheet__body">
+    <div id="montajeCuentaMisCitas" hidden></div><!-- tarea 2: js/cuenta.js -->
     <!-- W18–W19 · Buscar por número -->
     <form id="mcPhoneForm" onsubmit="mcBuscarPorTel(event)" novalidate hidden>
       <h2 class="t-title-2" style="margin:var(--space-2) 0 var(--space-2)">Busca tu cita</h2>
@@ -1476,21 +1481,29 @@ function bSaveBooking(dates, time, barber, service, nombre, telefono) {
   var ctrl = new AbortController();
   var fbTimer = setTimeout(function() { ctrl.abort(); }, 10000);
 
-  return Promise.all(bookingEntries.map(function(data) {
-    return fetch(FB_URL + '/bookings.json', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data),
-      signal: ctrl.signal
-    }).then(function(res) {
-      if (!res.ok) throw new Error('El servidor rechazó la reserva (' + res.status + ')');
-      return res.json();
-    }).then(function(r) {
-      // Firebase devuelve { name: "-Pxxxx" }. Sin nombre no se guardó nada.
-      if (!r || !r.name) throw new Error('La reserva no se registró');
-      return r.name;
-    });
-  }))
+  // Con sesión de Google la cita queda ligada a la cuenta (docs/contratos.md).
+  // Sin sesión, o si algo falla al pedirla, se reserva como siempre.
+  var cuenta = (window.Nexo && Nexo.sesion) ? Nexo.sesion.paraReservar() : Promise.resolve(null);
+
+  return cuenta.then(function(c) {
+    var conCuenta = c ? '?auth=' + encodeURIComponent(c.token) : '';
+    if (c) bookingEntries.forEach(function(b) { b.uid = c.uid; });
+    return Promise.all(bookingEntries.map(function(data) {
+      return fetch(FB_URL + '/bookings.json' + conCuenta, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+        signal: ctrl.signal
+      }).then(function(res) {
+        if (!res.ok) throw new Error('El servidor rechazó la reserva (' + res.status + ')');
+        return res.json();
+      }).then(function(r) {
+        // Firebase devuelve { name: "-Pxxxx" }. Sin nombre no se guardó nada.
+        if (!r || !r.name) throw new Error('La reserva no se registró');
+        return r.name;
+      });
+    }));
+  })
   .then(function(claves) {
     clearTimeout(fbTimer);
 
@@ -2671,6 +2684,12 @@ function bSubmit(e) {
     document.getElementById('bOtraBtn').hidden  = false;
     document.getElementById('bookingSheet').scrollTop = 0;
     document.getElementById('bListoBtn').focus();
+
+    // Para js/cuenta.js y js/avisos.js (docs/contratos.md › Web)
+    document.dispatchEvent(new CustomEvent('nexo:reserva', { detail: {
+      claves: bUltimasClaves, codigo: code, fechas: res.saved, hora: bState.selTime,
+      servicio: bState.selService, barbero: b ? b.id : 'any', nombre: nombre, telefono: telefono
+    } }));
   }).catch(function(err) {
     clearTimeout(saveTimeout);
     console.error('Reserva no completada:', err);
@@ -3128,5 +3147,11 @@ loadSiteConfig();
   window.addEventListener('pageshow', function (e) { if (e.persisted) comprobar(); });
 })();
 </script>
+<div id="montajeCuenta" hidden></div><!-- tarea 2: hoja «Mi cuenta» de js/cuenta.js -->
+<!-- Base común: cada tarea escribe solo en su archivo (docs/plan.md) -->
+<script src="js/sesion.js" defer></script>
+<script src="js/cuenta.js" defer></script>
+<script src="js/fidelidad.js" defer></script>
+<script src="js/avisos.js" defer></script>
 </body>
 </html>

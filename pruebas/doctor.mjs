@@ -22,5 +22,6 @@ const ocupado = (puerto) => new Promise((ok) => {
 for (const [nombre, puerto] of Object.entries(PUERTOS)) {
   if (await ocupado(puerto)) console.log(`Aviso: el puerto ${puerto} (${nombre}) ya está en uso. Confirma que es tu proceso.`);
 }
+console.log(`Puertos de este worktree: web ${PUERTOS.web}, base ${PUERTOS.base}, accesos ${PUERTOS.acceso}`);
 if (faltas.length) { console.error('Faltan cosas:\n- ' + faltas.join('\n- ')); process.exit(1); }
 console.log('Todo listo.');

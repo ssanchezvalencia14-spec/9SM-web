@@ -1,0 +1,3 @@
+/* Estilos de js/avisos.js. Se cargan con Nexo.cargarCss('css/avisos.css') desde ese archivo,
+ * no desde index.html, para no frenar la primera carga. Usa los tokens de
+ * diseno/tokens.css. */

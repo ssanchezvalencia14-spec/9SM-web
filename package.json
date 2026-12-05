@@ -17,9 +17,13 @@
     "java": "node pruebas/herramientas/java.mjs",
     "doctor": "node pruebas/doctor.mjs",
     "chequeo": "node pruebas/chequeo.mjs",
+    "puertos": "node pruebas/puertos.mjs",
     "emuladores": "node pruebas/emuladores.mjs",
     "local": "node pruebas/servidor.mjs",
     "base:reiniciar": "node pruebas/datos.mjs",
-    "pruebas": "playwright test"
+    "pruebas": "playwright test",
+    "pruebas:flujos": "playwright test --project=celular",
+    "pruebas:reglas": "playwright test --project=reglas",
+    "pantallas": "playwright test -c playwright.pantallas.config.mjs"
   }
 }

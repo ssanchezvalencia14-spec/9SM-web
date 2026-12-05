@@ -1,4 +1,4 @@
-/* Piezas compartidas por las funciones de avisos.
+/* Piezas compartidas por las funciones de api/.
  *
  * Variables de entorno (solo en Vercel, nunca en el repositorio):
  *   FIREBASE_SERVICE_ACCOUNT  JSON de la cuenta de servicio (tal cual o en base64)
@@ -90,8 +90,8 @@ function corto(nombre) { return String(nombre || '').trim().split(/\s+/)[0] || '
 
 function cors(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   if (req.method === 'OPTIONS') { res.status(204).end(); return true; }
   return false;
 }
@@ -100,4 +100,53 @@ function cuerpo(req) {
   try { return JSON.parse(req.body || '{}'); } catch (e) { return {}; }
 }
 
-module.exports = { admin, db, push, idSub, subValida, enviarA, enviarABarbero, hora12, fechaTxt, msCita, corto, punto, cors, cuerpo };
+/* ── Sesión de quien llama (docs/contratos.md) ──
+   La web y el panel mandan «Authorization: Bearer <idToken>». */
+
+/* Token verificado o null si no hay sesión o no es válida */
+async function sesion(req) {
+  const h = String((req.headers && req.headers.authorization) || '');
+  const m = /^Bearer\s+(\S+)$/.exec(h);
+  if (!m) return null;
+  return verificar(m[1]);
+}
+async function verificar(idToken) {
+  try { return await admin.auth(app()).verifyIdToken(String(idToken || '')); } catch (e) { return null; }
+}
+function proveedor(tok) { return (tok && tok.firebase && tok.firebase.sign_in_provider) || null; }
+
+/* Cliente: entró con Google. Los barberos entran con correo y clave. */
+function esCliente(tok) { return proveedor(tok) === 'google.com'; }
+
+/* Barbero o administrador: { id, admin } o null. Solo cuentas de correo y
+   clave que estén en siteConfig/config/barbers (o la cuenta admin@9smnexo.com).
+   Una cuenta de Google nunca es del personal, aunque tenga el mismo correo. */
+const CORREO_ADMIN = 'admin@9smnexo.com';
+async function personal(tok) {
+  if (proveedor(tok) !== 'password' || !tok.email) return null;
+  const correo = String(tok.email).toLowerCase();
+  if (correo === CORREO_ADMIN) return { id: 'admin', admin: true };
+  const barbers = (await db().ref('siteConfig/config/barbers').once('value')).val() || [];
+  const yo = (Array.isArray(barbers) ? barbers : Object.values(barbers)).find(function(b) {
+    return b && b.email && String(b.email).toLowerCase() === correo;
+  });
+  return yo && yo.id ? { id: yo.id, admin: yo.admin === true } : null;
+}
+
+/* Deja un aviso en la lista de la cuenta (Mi cuenta) y lo manda a sus
+   celulares si activó los avisos. aviso = { tipo, titulo, texto, url? } */
+async function avisarCuenta(uid, aviso) {
+  if (!/^[\w-]{1,128}$/.test(String(uid || ''))) return null;
+  const ref = await db().ref('cuentas/' + uid + '/avisos').push({
+    tipo: aviso.tipo, titulo: aviso.titulo, texto: aviso.texto, url: aviso.url || '/', ts: Date.now(), leido: false
+  });
+  await enviarA('pushSubs/cuentas/' + uid, { titulo: aviso.titulo, texto: aviso.texto, url: aviso.url || '/', tag: aviso.tag || ('aviso-' + ref.key) });
+  return ref.key;
+}
+
+/* Respuesta de error con el mismo formato en todas las funciones */
+function fallo(res, codigo, mensaje, extra) {
+  return res.status(codigo).json(Object.assign({ error: mensaje }, extra || {}));
+}
+
+module.exports = { admin, db, push, idSub, subValida, enviarA, enviarABarbero, hora12, fechaTxt, msCita, corto, punto, cors, cuerpo, sesion, verificar, proveedor, esCliente, personal, avisarCuenta, fallo };
