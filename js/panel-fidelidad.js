@@ -16,7 +16,7 @@
 (function() {
   'use strict';
 
-  var PREMIOS = { descuento5: 'Descuento 5 %', descuento10: 'Descuento 10 %', mascarilla: 'Mascarilla', corteGratis: 'Corte gratis' };
+  var PREMIOS = { descuento5: 'Descuento del 5 %', descuento10: 'Descuento del 10 %', mascarilla: 'Mascarilla gratis', corteGratis: 'Corte gratis' };
   var DESCUENTO = { descuento5: 5, descuento10: 10 };
   var SELLOS_POR_TARJETA = 10;
   var BARRIDO_DIAS = 30;                 // citas completadas recientes que se revisan
@@ -145,9 +145,9 @@
   }
 
   function filaUsado(p) {
-    return '<p class="fid-premios__titulo">Premio de esta cita</p>'
+    return '<p class="fid-premios__titulo">Premio usado en esta cita</p>'
       + '<p class="fid-premio fid-premio--usado"><svg class="icon" aria-hidden="true"><use href="#i-check-circle"/></svg>'
-      + '<span><strong>' + esc(nombrePremio(p.tipo)) + '</strong> usado</span></p>';
+      + '<span><strong>' + esc(nombrePremio(p.tipo)) + '</strong></span></p>';
   }
 
   /* Valor sugerido con el premio: descuento sobre el precio de lista, corte

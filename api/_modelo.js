@@ -17,9 +17,9 @@ const RUTAS = {
 
 /* Premios del sorteo: clave → nombre que ve el cliente */
 const PREMIOS = {
-  descuento5: 'Descuento 5 %',
-  descuento10: 'Descuento 10 %',
-  mascarilla: 'Mascarilla',
+  descuento5: 'Descuento del 5 %',
+  descuento10: 'Descuento del 10 %',
+  mascarilla: 'Mascarilla gratis',
   corteGratis: 'Corte gratis'
 };
 const SELLOS_POR_TARJETA = 10;

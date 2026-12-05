@@ -12,7 +12,7 @@ test('fidelidad-08 · el administrador cambia los porcentajes y el sorteo los us
   await page.locator('[data-mas="fidelidad"]').click();
   await expect(page.locator('#mainTitle')).toHaveText('Fidelidad');
   const s5 = page.locator('[data-sorteo="sello5"]');
-  await expect(s5.getByLabel('Descuento 5 %')).toHaveValue('50');
+  await expect(s5.getByLabel('Descuento del 5 %')).toHaveValue('50');
   await expect(s5).toContainText('Suman 100 %');
   await expect(page.locator('#fidVence')).toHaveValue('60');
 
@@ -24,9 +24,9 @@ test('fidelidad-08 · el administrador cambia los porcentajes y el sorteo los us
   await expect(s5).toContainText('Usa números enteros de 0 a 100');
 
   // Todo al corte gratis en el sello 5 y 30 días
-  await s5.getByLabel('Descuento 5 %').fill('0');
-  await s5.getByLabel('Descuento 10 %').fill('0');
-  await s5.getByLabel('Mascarilla').fill('0');
+  await s5.getByLabel('Descuento del 5 %').fill('0');
+  await s5.getByLabel('Descuento del 10 %').fill('0');
+  await s5.getByLabel('Mascarilla gratis').fill('0');
   await s5.getByLabel('Corte gratis').fill('100');
   await page.locator('#fidVence').fill('30');
   await expect(page.locator('#fidGuardar')).toBeEnabled();
