@@ -4,22 +4,22 @@
 
 | id | Pendiente | Dueño | Estado |
 |---|---|---|---|
-| P04 | Activar acceso con Google en Firebase y autorizar `9sm.site`. Va **después** de aplicar las reglas nuevas: con las de hoy, cualquier sesión tiene permisos de barbero | Persona de 9SM | abierto |
+| P04 | Activar acceso con Google en Firebase y autorizar `9sm.site` | Persona de 9SM | hecho 2026-12-06, después de aplicar las reglas |
 | P28 | Las reglas de producción dan permisos de barbero a cualquier sesión. Se comprobó el 2026-12-06: el registro con correo estaba abierto. La persona lo apagó y se verificó (`ADMIN_ONLY_OPERATION`) | Persona de 9SM | mitigado; encender de nuevo en el paso 5 de `docs/publicar.md` y revisar cuentas ajenas en Authentication |
-| P10 | Publicar en este orden: publicar, correr la herramienta del personal (primero sin `--aplicar`), aplicar reglas. Si no, el panel queda vacío. Detalle en `docs/publicar.md` | Orquestador | abierto |
+| P10 | Publicar en este orden: publicar, herramienta del personal, reglas | Orquestador | hecho 2026-12-06: despliegue `dpl_DYjKWZMpVYTkDoCEzdMMFwvCj3fv` (44016e5), `personal/` con b1 y b2, reglas aplicadas |
 | P03 | La tabla `clients` permite escritura sin sesión (`database.rules.json`) | Orquestador | corregido en la PR #19, se aplica al publicar |
 | P11 | Revisión de seguridad (fase 5, paso 1) | Orquestador | hecha 2026-12-06 sobre `8aaaa2d`..`d2b2d44`: sin hallazgos altos; P06, P09, P19, P20 y P21 quedan como defensa en profundidad |
-| P12 | Ensayar las guías de alta, recuperación, respaldo y reversa de `docs/publicar.md` | Orquestador y persona de 9SM | abierto |
+| P12 | Ensayar las guías de alta, recuperación, respaldo y reversa de `docs/publicar.md` | Orquestador y persona de 9SM | respaldo hecho y publicación ensayada; la reversa no se ensayó (despliegue al que volver: `dpl_BMauzjL3a56xiwGNx16mMZrg3NBF`, reglas viejas en `reglas-anteriores.json` fuera del repo) |
 | P13 | Subir `version.txt` y el `BUILD` de cada HTML | Orquestador | hecho, 20261206a (PR de la rama `agent/version-publicacion`) |
-| P16 | Pruebas a mano con Google real y celular real (entrada, tarjeta, brillo, notificación, panel) | Persona de 9SM | abierto, solo se puede tras P04 y la publicación |
+| P16 | Pruebas a mano con Google real y celular real | Persona de 9SM | hecho 2026-12-06 (pasos 1 a 4, 6 y 7); el paso 5 (sello) lo probó el orquestador contra producción con una cuenta y cita temporales ya borradas: sello 1 de 10, repetido sin duplicar, aviso creado |
 
 ## Decisiones de la persona de 9SM
 
 | id | Pendiente | Estado |
 |---|---|---|
-| P01 | Hay fecha límite, falta el día. Operación ya confirmada | abierto |
-| P17 | Confirmar las reglas de la PR #21: el premio se canjea antes de completar la cita; si se cancela sin pagar vuelve a estar disponible; el corte gratis se cobra en 0; «Dar acceso» solo da rol de barbero | abierto |
-| P18 | Confirmar las reglas de la PR #23: «ya toca corte» entre 10 a. m. y 7 p. m., una vez por temporada, no sale con una cita sin cancelar en 21 días; un celular recibe los avisos de una sola cuenta | abierto |
+| P01 | Fecha límite: lo más rápido posible | cerrado |
+| P17 | Reglas de la PR #21 (canje antes de completar, devolución si se cancela sin pagar, corte gratis en 0, «Dar acceso» solo barbero) | aceptadas por la persona 2026-12-06 |
+| P18 | Reglas de la PR #23 («ya toca corte» 10 a. m.–7 p. m., una vez por temporada, un celular por cuenta) | aceptadas por la persona 2026-12-06 |
 
 ## Técnicos
 
