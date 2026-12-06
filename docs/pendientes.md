@@ -5,12 +5,12 @@
 | id | Pendiente | Dueño | Estado |
 |---|---|---|---|
 | P04 | Activar acceso con Google en Firebase y autorizar `9sm.site`. Va **después** de aplicar las reglas nuevas: con las de hoy, cualquier sesión tiene permisos de barbero | Persona de 9SM | abierto |
-| P28 | Las reglas de producción dan permisos de barbero a cualquier sesión. Comprobar si hoy se pueden crear cuentas de correo y clave con la clave pública; si se puede, ya hay exposición antes de publicar | Orquestador | abierto, sin comprobar, entra en P11 |
+| P28 | Las reglas de producción dan permisos de barbero a cualquier sesión. Se comprobó el 2026-12-06: el registro con correo estaba abierto. La persona lo apagó y se verificó (`ADMIN_ONLY_OPERATION`) | Persona de 9SM | mitigado; encender de nuevo en el paso 5 de `docs/publicar.md` y revisar cuentas ajenas en Authentication |
 | P10 | Publicar en este orden: publicar, correr la herramienta del personal (primero sin `--aplicar`), aplicar reglas. Si no, el panel queda vacío. Detalle en `docs/publicar.md` | Orquestador | abierto |
 | P03 | La tabla `clients` permite escritura sin sesión (`database.rules.json`) | Orquestador | corregido en la PR #19, se aplica al publicar |
-| P11 | Revisión de seguridad (fase 5, paso 1) | Orquestador | abierto |
+| P11 | Revisión de seguridad (fase 5, paso 1) | Orquestador | hecha 2026-12-06 sobre `8aaaa2d`..`d2b2d44`: sin hallazgos altos; P06, P09, P19, P20 y P21 quedan como defensa en profundidad |
 | P12 | Ensayar las guías de alta, recuperación, respaldo y reversa de `docs/publicar.md` | Orquestador y persona de 9SM | abierto |
-| P13 | Subir `version.txt` y el `BUILD` de cada HTML | Orquestador | abierto, justo antes de publicar |
+| P13 | Subir `version.txt` y el `BUILD` de cada HTML | Orquestador | hecho, 20261206a (PR de la rama `agent/version-publicacion`) |
 | P16 | Pruebas a mano con Google real y celular real (entrada, tarjeta, brillo, notificación, panel) | Persona de 9SM | abierto, solo se puede tras P04 y la publicación |
 
 ## Decisiones de la persona de 9SM
